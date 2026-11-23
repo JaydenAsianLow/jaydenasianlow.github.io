@@ -12,7 +12,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141312'/%3E%3Crect x='8' y='27' width='48' height='8' rx='4' fill='%23f2591b'/%3E%3Ccircle cx='19' cy='42' r='5' fill='%23f4f0e8'/%3E%3Ccircle cx='45' cy='42' r='5' fill='%23f4f0e8'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Caveat:wght@600;700&family=Sedgwick+Ave+Display&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500..900&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Caveat:wght@600;700&family=Sedgwick+Ave+Display&display=swap" rel="stylesheet">
 <script>
 // Decide before first paint whether the opening animation plays (every time the home page opens, if motion is allowed).
 (function(){var d=document.documentElement;d.classList.add('js');try{
@@ -20,7 +20,9 @@
   // opened or refreshed on #contact / #about / #work: start from the top instead (links to case studies still open directly)
   if(/^#(home|work|projects|about|contact)$/.test(location.hash))history.replaceState(null,'',location.pathname+location.search);
   var q=new URLSearchParams(location.search).get('intro'),h=location.hash;
-  var ok=q==='1'||(q!=='0'&&(!h||h==='#home')&&!matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // local preview (localhost) skips the intro while building the site; ?intro=1 still plays it
+  var local=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  var ok=q==='1'||(!local&&q!=='0'&&(!h||h==='#home')&&!matchMedia('(prefers-reduced-motion: reduce)').matches);
   if(ok)d.classList.add('intro')}catch(e){}
   if(!d.classList.contains('intro'))d.classList.add('go')})();
 </script>
@@ -28,9 +30,9 @@
 :root{
   --paper:#f4f0e8;--paper-2:#ebe5d8;--card:#fffdf8;--ink:#141312;--ink-2:#5a544c;--line:#dad3c5;
   --lime:#c8f135;--accent:#f2591b;--accent-deep:#b93f08;--purple:#4a2a85;--sand:#c9b57a;
-  --display:'Bricolage Grotesque',system-ui,sans-serif;--body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --display:'Big Shoulders Display','Arial Narrow',system-ui,sans-serif;--tag:'Sedgwick Ave Display','Caveat',cursive;--body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
   --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;--hand:'Caveat',cursive;
-  --nav-h:64px;--wrap:1180px;--r:22px;color-scheme:light;
+  --nav-h:72px;--wrap:1180px;--r:22px;color-scheme:light;
 }
 *,*::before,*::after{box-sizing:border-box}
 html{overflow-x:clip;scroll-behavior:smooth;scroll-padding-top:calc(var(--nav-h) + 16px);-webkit-text-size-adjust:100%}
@@ -46,17 +48,33 @@ ul{padding:0;list-style:none}
 .hand{font:700 1.5rem/1 var(--hand);color:var(--accent-deep)}
 
 /* ---------- nav ---------- */
-.nav{position:fixed;inset:0 0 auto 0;height:calc(var(--nav-h) + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);z-index:30;background:rgba(244,240,232,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
-.nav .wrap{height:var(--nav-h);display:flex;align-items:center;justify-content:space-between;gap:12px}
-.logo{display:flex;align-items:center;gap:10px;font:700 1.12rem var(--display);letter-spacing:-.01em;text-decoration:none}
-.logo i{display:block;width:30px;height:9px;border-radius:5px;background:var(--accent);position:relative;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
-.logo i::before,.logo i::after{content:"";position:absolute;top:9px;width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 1.5px var(--ink)}
-.logo i::before{left:4px}.logo i::after{right:4px}
-.logo:hover i{transform:rotate(-14deg) translateY(-2px)}
-.nav nav{display:flex;align-items:center;gap:clamp(2px,1.2vw,10px)}
-.nav nav a{font:500 .95rem var(--body);text-decoration:none;padding:8px 12px;border-radius:999px}
-.nav nav a:hover{background:var(--paper-2)}
-.nav nav a[aria-current="page"]{background:var(--ink);color:var(--paper)}
+.nav{position:fixed;inset:0 0 auto 0;height:calc(var(--nav-h) + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);z-index:30;background:rgba(232,225,210,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:2.5px solid var(--ink)}
+/* logo left, the three links centred in the bar; a little skateboard rolls under whichever link is active */
+.nav .wrap{position:relative;height:var(--nav-h);display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.logo{margin-top:calc((var(--nav-h) - 44px)/2 - 2px);padding:6px 12px;margin-left:-12px;border-radius:10px;font:800 clamp(1.15rem,1.7vw,1.5rem)/1 var(--display);text-transform:uppercase;letter-spacing:.04em;text-decoration:none;white-space:nowrap;transition:color .2s,background-color .3s}
+.logo:hover{color:var(--accent)}
+.logo.here{color:var(--accent)}
+.nav nav{display:flex;align-items:flex-start;gap:clamp(26px,5.5vw,72px);height:100%;padding-top:calc((var(--nav-h) - 44px)/2);margin-right:-12px}
+.nav nav a{position:relative;font:800 clamp(1.15rem,1.7vw,1.5rem)/1 var(--display);text-transform:uppercase;letter-spacing:.04em;text-decoration:none;padding:6px 12px;margin-top:-2px;border-radius:10px;transition:color .2s,background-color .3s,transform .25s cubic-bezier(.3,1.7,.5,1)}
+.nav nav a:hover{color:var(--accent);transform:translateY(-2px) rotate(-3deg)}
+.nav nav a[aria-current="page"]{color:var(--accent)}
+/* a printed photo taped to the brick: white border, tape on the corners, soft creases across it */
+.page .taped{position:relative;width:min(560px,88%);margin:0 auto;padding:12px 12px 6px;background:#fbfaf6;transform:rotate(-2deg);box-shadow:0 22px 34px -14px rgba(0,0,0,.6),0 3px 6px rgba(0,0,0,.3);border-radius:2px}
+.page.brick .taped img{display:block;width:100%;border-radius:0!important;box-shadow:none}
+.page .taped::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;background:
+  linear-gradient(113deg,transparent 36%,rgba(255,255,255,.32) 38%,rgba(0,0,0,.13) 39.6%,transparent 42.5%),
+  linear-gradient(71deg,transparent 60%,rgba(0,0,0,.1) 61.6%,rgba(255,255,255,.28) 63%,transparent 66%),
+  linear-gradient(176deg,transparent 24%,rgba(0,0,0,.08) 25.2%,rgba(255,255,255,.24) 26.6%,transparent 29%),
+  linear-gradient(8deg,transparent 78%,rgba(255,255,255,.2) 79.5%,rgba(0,0,0,.09) 80.6%,transparent 83%),
+  radial-gradient(110% 80% at 25% 15%,rgba(255,255,255,.16),transparent 60%),
+  radial-gradient(90% 70% at 85% 95%,rgba(0,0,0,.14),transparent 70%)}
+.page.brick .taped figcaption{position:static;display:block;margin:8px 0 2px;padding:0;background:none;box-shadow:none;border:0;color:var(--ink);text-align:center;font:700 1.5rem/1.1 var(--hand);text-transform:none;letter-spacing:0}
+.tape{position:absolute;z-index:3;width:92px;height:28px;background:rgba(236,230,212,.72);box-shadow:0 1px 2px rgba(0,0,0,.18);clip-path:polygon(0 8%,6% 0,12% 10%,18% 0,82% 0,88% 9%,94% 0,100% 10%,100% 92%,94% 100%,88% 90%,82% 100%,18% 100%,12% 91%,6% 100%,0 90%)}
+.tape.t1{left:-30px;top:-6px;transform:rotate(-38deg)}.tape.t2{right:-30px;top:-6px;transform:rotate(36deg)}
+.tape.t3{left:-30px;bottom:-4px;transform:rotate(36deg)}.tape.t4{right:-30px;bottom:-4px;transform:rotate(-40deg)}
+.nav .ride{position:absolute;left:0;bottom:calc((var(--nav-h) - 44px)/2 - 10px);width:58px;height:auto;overflow:visible;pointer-events:none;opacity:0;transform:translateX(-80px);transition-property:transform,opacity;transition-timing-function:cubic-bezier(.45,.05,.3,1);transition-duration:.7s,.25s}
+.nav .ride.on{opacity:1}
+.sk .wh{transform-box:fill-box;transform-origin:center;transition:transform .7s cubic-bezier(.45,.05,.3,1)}
 #prog{position:fixed;left:0;right:0;top:calc(var(--nav-h) + env(safe-area-inset-top,0px));height:3px;z-index:29;pointer-events:none;display:none}
 #prog b{display:block;height:100%;background:var(--accent);transform-origin:0 50%;transform:scaleX(0)}
 #prog img{position:absolute;top:-17px;left:0;width:54px;margin-left:-40px;filter:drop-shadow(0 2px 2px #0004);will-change:transform}
@@ -82,17 +100,25 @@ body:not([data-v="home"]) #prog{display:block}
 .js .rv.in{opacity:1;transform:none}
 
 /* ---------- hero ---------- */
-.hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:clamp(16px,4vw,56px);align-items:center;min-height:min(calc(100vh - var(--nav-h)),860px);padding-top:clamp(20px,4vh,48px);padding-bottom:clamp(28px,6vh,72px)}
-.hero h1{font:700 clamp(2.5rem,6vw,5.1rem)/.98 var(--display);letter-spacing:-.03em;margin:18px 0 0;text-wrap:balance}
-.hero h1 em{font-style:normal;position:relative;white-space:nowrap}
-.hero h1 em::after{content:"";position:absolute;left:-.04em;right:-.04em;bottom:.06em;height:.34em;background:var(--lime);z-index:-1;border-radius:.08em;transform:rotate(-1deg) scaleX(0);transform-origin:0 50%}
-.go .hero h1 em::after{animation:swipe .7s .75s cubic-bezier(.2,.8,.2,1) forwards}
-@keyframes swipe{to{transform:rotate(-1deg) scaleX(1)}}
-.eyebrow{display:flex;align-items:center;gap:10px;color:var(--ink-2)}
-.eyebrow::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 1.5px var(--ink)}
-.hero .lede{font-size:clamp(1.05rem,1.5vw,1.22rem);max-width:34em;margin-top:22px;color:var(--ink-2)}
+/* the badge hangs in the middle column; the headline reads across it, left half then right half */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) clamp(250px,25vw,320px) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto auto minmax(0,1fr);grid-template-areas:". stage ." "hL stage hR" "lede stage cta" "lede stage open" ". stage .";column-gap:clamp(14px,2.2vw,30px);min-height:min(calc(100vh - var(--nav-h)),820px);padding-bottom:clamp(20px,4vh,48px)}
+.hero .stagecol{grid-area:stage;align-self:stretch}
+.hero h1{display:contents}
+.hero h1 span{display:block;font:900 clamp(2.6rem,5.2vw,4.8rem)/.95 var(--display);text-transform:uppercase;letter-spacing:-.005em}
+.hero h1 b{display:block;font-weight:inherit}
+.hero h1 b+b{margin-top:.3em}
+.hero h1 .l{grid-area:hL;text-align:right}
+.hero h1 .r{grid-area:hR;color:var(--accent)}
+/* availability sign: a lit status light, like an OPEN sign in a shop window */
+.open{grid-area:open;justify-self:start;align-self:start;display:inline-flex;align-items:center;gap:10px;margin-top:26px;padding:10px 16px;border:2px solid var(--ink);border-radius:999px;background:var(--card);font-size:.9rem;color:var(--ink);box-shadow:3px 4px 0 var(--ink);transform:rotate(-2deg)}
+.open i{width:11px;height:11px;border-radius:50%;background:#2fbf5b;box-shadow:0 0 0 3px rgba(47,191,91,.25);animation:lit 1.8s ease-in-out infinite}
+@keyframes lit{50%{box-shadow:0 0 0 7px rgba(47,191,91,0)}}
+/* hand-written hint under the badge (its top is set by the badge code, just below where the card rests) */
+.stage .note{position:absolute;left:50%;top:0;display:flex;align-items:flex-start;gap:4px;white-space:nowrap;pointer-events:none;transform:translateX(-36%) rotate(-3deg)}
+.stage .note svg{width:40px;height:30px;flex:none;transform:scaleY(-1);margin-top:-14px}
+.hero .lede{grid-area:lede;justify-self:end;text-align:right;font-size:clamp(.98rem,1.25vw,1.1rem);max-width:25em;margin-top:22px;color:var(--ink-2)}
 .hero .lede b{color:var(--ink);font-weight:600}
-.hero .cta-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px;align-items:center}
+.hero .cta-row{grid-area:cta;display:flex;gap:10px;flex-wrap:wrap;margin-top:24px;align-items:flex-start;align-content:flex-start}
 .hero .aside{display:inline-flex;align-items:center;gap:6px;margin-left:6px;transform:rotate(-3deg)}
 .hero .aside svg{width:34px;height:26px;flex:none}
 .js .hero [data-in]{opacity:0;transform:translateY(20px)}
@@ -100,7 +126,7 @@ body:not([data-v="home"]) #prog{display:block}
 @keyframes up{to{opacity:1;transform:none}}
 
 /* ---------- lanyard badge ---------- */
-.stage{position:relative;height:min(74vh,640px);min-height:520px;perspective:1100px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.stage{position:relative;height:100%;min-height:560px;perspective:1100px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .stage svg.strap{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 /* woven strap: a darker edge under the ribbon, a soft sheen down one side, and printed text along it */
 .strap .edge{fill:none;stroke:#a8380a;stroke-width:17;stroke-linecap:butt}
@@ -150,9 +176,10 @@ body:not([data-v="home"]) #prog{display:block}
 /* ---------- sections on home ---------- */
 .sec{padding-top:clamp(64px,10vh,120px)}
 .sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:clamp(24px,4vh,44px)}
-.sec-head h2{font:700 clamp(2.1rem,5vw,3.8rem)/1 var(--display);letter-spacing:-.03em}
+/* section titles: a tall poster word with a spray-painted tag thrown over its corner */
+.sec-head h2,.contact h2{position:relative;display:inline-block;font:900 clamp(3.4rem,10vw,8.4rem)/.8 var(--display);text-transform:uppercase;letter-spacing:-.005em;padding-top:.18em}
+.tagd{position:absolute;left:100%;top:0;margin-left:-.5em;font:400 clamp(1.5rem,3.6vw,3rem)/1 var(--tag);color:var(--accent);text-transform:none;letter-spacing:0;white-space:nowrap;transform:rotate(-9deg);transform-origin:0 100%;pointer-events:none}
 .sec-head p{color:var(--ink-2);max-width:26em}
-.sec-no{color:var(--accent-deep);margin-bottom:12px;display:block}
 
 /* work cards */
 .work{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(18px,2.6vw,34px)}
@@ -183,14 +210,11 @@ body:not([data-v="home"]) #prog{display:block}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
 
 /* about */
-.about{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(24px,5vw,72px);align-items:start}
-.about .say{font:600 clamp(1.7rem,3.4vw,2.7rem)/1.12 var(--display);letter-spacing:-.025em}
-.about .say mark{background:linear-gradient(transparent 58%,var(--lime) 0);color:inherit}
-.about .more{margin-top:22px;color:var(--ink-2);max-width:36em;display:grid;gap:12px}
-.about .more b{color:var(--ink);font-weight:600}
-.about .facts{margin-top:30px}
-.about>.rv:last-child{position:sticky;top:calc(var(--nav-h,64px) + 28px)}
-.facts{display:grid;gap:0;border-top:1.5px solid var(--ink)}
+.about{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(24px,4vw,56px);align-items:center}
+.about .say{font:800 clamp(2rem,4vw,3.2rem)/.98 var(--display);text-transform:uppercase}
+.about .say mark{background:none;color:var(--accent)}
+.about .facts{margin-top:clamp(22px,3vh,32px)}
+.facts{display:grid;grid-template-columns:1fr 1fr;column-gap:28px;border-top:2px solid var(--ink)}
 /* the spray-paint wall: graf.webp is sprayed onto a canvas when it scrolls into view */
 .wall{position:relative;margin:0;border-radius:calc(var(--r) + 4px);overflow:hidden;aspect-ratio:5/4;background:#6e3326 url(images/site/brick.webp) center/360px;box-shadow:inset 0 0 0 1px #0003,inset 0 -60px 80px -40px #0008}
 .wall::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 40%,rgba(255,220,200,.18),rgba(20,19,18,.35))}
@@ -209,10 +233,11 @@ body:not([data-v="home"]) #prog{display:block}
 .wall figcaption button{font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--ink);background:var(--lime);border:0;border-radius:999px;padding:7px 12px;cursor:pointer;text-shadow:none}
 .wall figcaption button:hover{background:#fff}
 .wall figcaption button[hidden]{display:none}
-.facts li{display:grid;grid-template-columns:8.5em 1fr;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
-.facts li span{color:var(--ink-2);padding-top:3px}
+.facts li{display:flex;flex-direction:column;gap:4px;padding:12px 0;border-bottom:1px solid var(--line)}
+.facts li:last-child{grid-column:1/-1}
+.facts li span{color:var(--ink-2)}
 .facts li b{font-weight:600}
-.does{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2vw,24px);margin-top:clamp(36px,6vh,64px)}
+.does{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2vw,24px);margin-top:clamp(28px,4vh,44px)}
 .does div{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:24px}
 .does h3{font:700 1.35rem var(--display);letter-spacing:-.01em;margin:10px 0 8px}
 .does p{color:var(--ink-2);font-size:.97rem}
@@ -220,17 +245,19 @@ body:not([data-v="home"]) #prog{display:block}
 .graf{width:clamp(140px,16vw,210px);height:auto;transform:rotate(-6deg);margin:6px 0 18px -6px;display:block}
 
 /* contact */
-.contact{margin-top:clamp(64px,10vh,120px);background:var(--ink);color:var(--paper);position:relative;overflow:hidden}
-.contact .wrap{padding-top:clamp(56px,9vh,110px);padding-bottom:clamp(40px,6vh,70px);position:relative}
-.contact h2{font:700 clamp(2.6rem,8vw,6.6rem)/.95 var(--display);letter-spacing:-.035em;max-width:9em}
-.contact h2 em{font-style:normal;color:var(--lime)}
+.contact{margin-top:clamp(40px,6vh,72px);background:var(--ink);color:var(--paper);position:relative;overflow:hidden}
+.contact .wrap{padding-top:clamp(40px,6vh,72px);padding-bottom:clamp(26px,4vh,44px);position:relative}
+.contact h2{max-width:8em}
+.contact h2 em{font-style:normal;color:var(--accent)}
+.contact .tagd{position:relative;left:0;top:-.3em;margin-left:.15em;display:inline-block;vertical-align:top}
 .contact .mono{color:#a39c90}
 .contact .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:34px}
-.contact dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin:54px 0 0;padding-top:26px;border-top:1px solid #3a3835}
+.contact dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin:clamp(28px,4vh,40px) 0 0;padding-top:20px;border-top:1px solid #3a3835}
 .contact dt{color:#a39c90;margin-bottom:6px}
 .contact dd{margin:0;font-weight:500;word-break:break-word}
 .contact dd a{text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:4px}
-.contact .deck{position:absolute;right:clamp(0px,3vw,50px);bottom:150px;width:clamp(150px,22vw,300px);transform:rotate(-10deg)}
+.ct-top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:center;gap:clamp(20px,4vw,56px)}
+.contact .deck{display:block;width:100%;max-width:560px;height:auto;justify-self:end;filter:drop-shadow(0 22px 24px rgba(0,0,0,.55))}
 footer{background:var(--ink);color:#a39c90;border-top:1px solid #3a3835;font-size:.88rem}
 footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:18px;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
 footer button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
@@ -242,7 +269,7 @@ footer button:hover{color:var(--paper)}
 .crumb:hover{color:var(--ink);border-color:var(--ink)}
 .chead{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(20px,4vw,56px);align-items:center;padding:clamp(22px,4vh,44px) 0 clamp(28px,5vh,56px)}
 .chead.solo{grid-template-columns:1fr}
-.chead h1{font:700 clamp(2.4rem,6vw,4.6rem)/.98 var(--display);letter-spacing:-.03em;margin-top:14px}
+.chead h1{font:900 clamp(3rem,7.4vw,6rem)/.86 var(--display);text-transform:uppercase;margin-top:14px}
 .chead .sum{font-size:clamp(1.08rem,1.6vw,1.3rem);color:var(--ink-2);margin-top:18px;max-width:32em}
 .chead .sum b{color:var(--ink);font-weight:600}
 .chead .art{justify-self:center;max-height:520px;width:auto}
@@ -256,7 +283,7 @@ footer button:hover{color:var(--paper)}
 .stat:first-child b{color:var(--lime)}
 .stat span{display:block;margin-top:8px;font-size:.9rem;color:#c9c2b6;line-height:1.35}
 .page{position:relative;background:var(--card);border:1px solid var(--line);border-radius:calc(var(--r) + 4px);padding:clamp(20px,3.6vw,44px);margin-bottom:clamp(18px,3vw,28px)}
-.page>h2{font:700 clamp(1.6rem,3.4vw,2.5rem)/1.05 var(--display);letter-spacing:-.025em;margin:0 0 6px}
+.page>h2{font:800 clamp(2rem,4.2vw,3.2rem)/.95 var(--display);text-transform:uppercase;margin:0 0 8px}
 .page>.step{color:var(--accent-deep);display:block;margin-bottom:10px}
 .page h3{font:700 clamp(1.1rem,2vw,1.35rem) var(--display);letter-spacing:-.01em;margin:30px 0 12px;display:flex;align-items:center;gap:10px}
 .page h3::before{content:"";width:18px;height:3px;background:var(--accent);border-radius:2px}
@@ -269,7 +296,7 @@ footer button:hover{color:var(--paper)}
 .pic.tall{max-height:620px}
 .box{background:var(--paper);border-radius:16px;padding:20px 22px;border:1px solid var(--line)}
 .box b{font:700 1.25rem var(--display);display:block;margin-bottom:6px}
-.insight{position:relative;background:var(--paper);border-left:4px solid var(--accent);border-radius:4px 14px 14px 4px;padding:16px 20px;font:600 clamp(1.05rem,1.7vw,1.3rem)/1.4 var(--display);letter-spacing:-.01em;margin:6px 0 22px}
+.insight{position:relative;background:var(--paper);border-left:4px solid var(--accent);border-radius:4px 14px 14px 4px;padding:16px 20px;font:600 clamp(1.02rem,1.6vw,1.2rem)/1.45 var(--body);letter-spacing:-.01em;margin:6px 0 22px}
 .insight small{display:block;font:500 .72rem var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--accent-deep);margin-bottom:6px}
 .chartbox{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:20px 22px;height:100%}
 .chartbox>b{display:block;font-weight:600;margin-bottom:14px;line-height:1.35}
@@ -284,7 +311,7 @@ footer button:hover{color:var(--paper)}
 .key i{width:12px;height:12px;border-radius:3px;background:var(--purple);flex:none}.key li:nth-child(2) i{background:var(--sand)}
 .featgrid{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:clamp(14px,2vw,24px);align-items:center;margin-top:14px}
 .featgrid .col{display:grid;gap:clamp(14px,2vw,24px)}
-.fbox{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:20px;font:600 1.12rem/1.3 var(--display)}
+.fbox{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:20px;font:600 1.05rem/1.35 var(--body)}
 .fbox small{display:block;font:500 .7rem var(--mono);letter-spacing:.06em;color:var(--accent-deep);margin-bottom:8px}
 .featgrid>img.pic{max-height:640px}
 .callout{position:relative;display:grid;grid-template-columns:1fr minmax(0,.9fr);gap:70px;align-items:stretch;margin-top:10px}
@@ -293,7 +320,7 @@ footer button:hover{color:var(--paper)}
 .callout>img.pic{width:auto;max-width:100%;max-height:640px;align-self:start;justify-self:center;box-shadow:0 14px 30px -12px #0006;border-radius:6px}
 .callout .arrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:22px}
-.checks li{display:flex;gap:12px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font:600 1.02rem var(--display)}
+.checks li{display:flex;gap:12px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font:600 .98rem var(--body)}
 .checks li::before{content:"\2713";flex:none;width:26px;height:26px;border-radius:50%;background:var(--lime);color:var(--ink);display:grid;place-items:center;font-size:.85rem}
 .page figure img{width:100%;height:auto;border-radius:10px;box-shadow:0 12px 28px -10px #0007;display:block}
 img.zoom{cursor:zoom-in}
@@ -387,25 +414,45 @@ img.zoom{cursor:zoom-in}
 
 /* ---------- intro: a brick wall, the name gets spray-painted, then the skater kickflips past it ---------- */
 #intro{--paint:#ff6b1a;position:fixed;inset:0;z-index:100;color:var(--paper);overflow:hidden;display:none;transition:transform .75s cubic-bezier(.7,0,.2,1);
-  background:radial-gradient(120% 90% at 50% 40%,transparent 35%,rgba(10,5,4,.6) 100%),linear-gradient(rgba(24,12,9,.34),rgba(24,12,9,.34)),#6e3226 url(images/site/brick.webp) center top/480px 312px}
+  /* a back alley at night: sodium lamp glow from the top left, heavy vignette, damp stains and drip streaks down the brick */
+  background:
+    radial-gradient(42% 52% at 21% 6%,rgba(255,182,98,.42),rgba(255,140,60,.16) 45%,transparent 72%),
+    radial-gradient(130% 105% at 42% 30%,transparent 28%,rgba(5,3,3,.86) 100%),
+    radial-gradient(16% 30% at 80% 26%,rgba(14,9,7,.5),transparent 70%),
+    radial-gradient(12% 36% at 6% 52%,rgba(14,9,7,.45),transparent 70%),
+    radial-gradient(22% 14% at 52% 74%,rgba(10,6,5,.5),transparent 70%),
+    linear-gradient(180deg,transparent 55%,rgba(8,5,4,.45)),
+    repeating-linear-gradient(90deg,transparent 0 53px,rgba(0,0,0,.08) 53px 55px,transparent 55px 131px,rgba(0,0,0,.05) 131px 134px,transparent 134px 197px),
+    linear-gradient(rgba(16,9,7,.5),rgba(16,9,7,.5)),
+    #4a2219 url(images/site/brick.webp) center top/480px 312px}
+/* the lamp on the wall and a drainpipe down it (the 3D scene's key light comes from the lamp) */
+.i-lamp{position:absolute;left:21%;top:0;width:0;height:0;pointer-events:none}
+.i-lamp::before{content:"";position:absolute;left:-6px;top:0;width:12px;height:clamp(40px,8vh,70px);background:linear-gradient(90deg,#1b1714,#4a423b,#1b1714);border-radius:0 0 3px 3px}
+.i-lamp::after{content:"";position:absolute;left:-38px;top:clamp(36px,7.5vh,64px);width:76px;height:20px;border-radius:50% 50% 8px 8px/90% 90% 8px 8px;background:linear-gradient(#3b342e,#14110f);box-shadow:0 14px 10px -6px rgba(255,214,150,.95),0 26px 70px 18px rgba(255,170,90,.35)}
+.i-pipe{position:absolute;right:16%;top:0;width:clamp(10px,1.1vw,16px);pointer-events:none;background:linear-gradient(90deg,#16120f,#5a524b 40%,#2a2420 70%,#0f0c0a);box-shadow:4px 0 8px rgba(0,0,0,.5);height:var(--wall,78%)}
+.i-pipe::before{content:"";position:absolute;left:-4px;right:-4px;top:0;bottom:0;background:repeating-linear-gradient(180deg,transparent 0 120px,#2b2520 120px 128px)}
+.i-pipe::after{content:"";position:absolute;left:-8px;bottom:-4px;width:calc(100% + 22px);height:12px;border-radius:2px 6px 6px 2px;background:linear-gradient(#4a423b,#16120f)}
 .intro #intro{display:block}
 .intro body{overflow:hidden}
 #intro.out{transform:translateY(-101%)}
 #intro .i-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none} /* the 3D layer sits on top but never takes clicks (the Skip button is under it) */
 /* little black labels, like stickers on the wall */
-.i-top{position:absolute;left:0;right:0;top:0;display:flex;justify-content:flex-end;padding:calc(18px + env(safe-area-inset-top,0px)) clamp(16px,4vw,40px) 0}
+.i-top{position:absolute;z-index:1;left:0;right:0;top:0;display:flex;justify-content:flex-end;padding:calc(18px + env(safe-area-inset-top,0px)) clamp(16px,4vw,40px) 0}
 .i-top span{background:var(--ink);color:var(--paper);padding:7px 11px;border-radius:6px;box-shadow:0 3px 0 rgba(0,0,0,.35)}
 .i-top span:last-child{background:var(--lime);color:var(--ink);transform:rotate(2deg)}
 /* the tag */
 .i-title{position:absolute;left:0;right:0;top:38%;transform:translateY(-50%) rotate(-3deg);display:flex;justify-content:center;align-items:center;gap:.28em;font:400 min(9.8vw,22vh)/1 'Sedgwick Ave Display','Bricolage Grotesque',sans-serif;color:var(--paint);-webkit-text-stroke:.03em #141312;paint-order:stroke fill;text-transform:uppercase;letter-spacing:.01em;user-select:none;pointer-events:none;transition:transform .35s cubic-bezier(.3,1.7,.5,1);filter:drop-shadow(.035em .045em 0 rgba(0,0,0,.6)) drop-shadow(0 0 .12em rgba(255,107,26,.35))}
 .i-line{position:relative;display:block;padding:.08em .1em;white-space:nowrap;-webkit-mask-image:linear-gradient(90deg,#000 calc(var(--p,0%) - 12%),transparent var(--p,0%));mask-image:linear-gradient(90deg,#000 calc(var(--p,0%) - 12%),transparent var(--p,0%))}
-.i-line i{position:absolute;top:70%;width:.07em;height:0;border-radius:0 0 .05em .05em;background:var(--paint);box-shadow:0 0 0 .012em #141312;transition:height 1.6s cubic-bezier(.2,.6,.3,1)}
-#intro.sprayed .i-line i{height:var(--h,.5em)}
+/* paint drips, drawn from the letter shapes (see drips() in the intro script): they hang off the bottoms of the strokes */
+.i-drips{position:absolute;left:0;top:0;pointer-events:none}
 #intro.hit .i-title{transform:translateY(-50%) rotate(-3deg) scale(1.06)}
 /* spray mist flicker (the About wall's can) */
 @keyframes mist{50%{opacity:.6}}
 /* pavement in front of the wall: the skater rides along its top edge */
-.i-ground{position:absolute;left:0;right:0;top:78%;bottom:0;background:#23211f;background-image:radial-gradient(rgba(255,255,255,.06) 1px,transparent 1.3px);background-size:7px 7px;border-top:5px solid #3b3835;box-shadow:0 -14px 22px rgba(0,0,0,.35)}
+/* wet asphalt: lamp light sheens on it, a puddle catches the glow, grit everywhere */
+.i-ground{position:absolute;left:0;right:0;top:78%;bottom:0;background-color:#121110;
+  background-image:radial-gradient(28% 22% at 24% 18%,rgba(255,170,90,.16),transparent 70%),radial-gradient(14% 9% at 62% 42%,rgba(150,170,210,.12),rgba(255,170,90,.05) 50%,transparent 75%),linear-gradient(180deg,rgba(255,160,80,.07),transparent 35%),radial-gradient(rgba(255,255,255,.05) 1px,transparent 1.3px);
+  background-size:auto,auto,auto,7px 7px;border-top:4px solid #262220;box-shadow:0 -18px 30px rgba(0,0,0,.55)}
 .i-trick{position:absolute;left:clamp(16px,4vw,40px);bottom:calc(22px + env(safe-area-inset-bottom,0px));font:700 clamp(1.5rem,3.6vw,2.4rem)/1 var(--display);letter-spacing:-.02em;color:var(--ink);background:var(--lime);padding:10px 16px 12px;border-radius:8px;box-shadow:4px 5px 0 rgba(0,0,0,.6);opacity:0;transform:translateY(14px) rotate(-3deg);transition:opacity .2s,transform .35s cubic-bezier(.3,1.6,.5,1)}
 .i-trick small{display:block;font:500 .68rem var(--mono);letter-spacing:.08em;text-transform:uppercase;margin-bottom:5px}
 #intro.pop .i-trick{opacity:1;transform:rotate(-3deg)}
@@ -420,8 +467,10 @@ img.zoom{cursor:zoom-in}
 
 /* ---------- responsive ---------- */
 @media (max-width:900px){
-  .hero{grid-template-columns:1fr;min-height:0;gap:0}
-  .hero .stagecol{order:-1}
+  .hero{grid-template-columns:1fr;grid-template-rows:none;grid-template-areas:"stage" "hL" "hR" "lede" "cta" "open";min-height:0}
+  .hero h1 .l,.hero h1 .r,.open,.hero .lede{text-align:left;justify-self:start}
+  .open{margin-top:20px}
+  .stage .note{display:none}
   .stage{height:400px;min-height:0}
   .badge{--bw:206px}
   .stage .hint{display:none}
@@ -434,21 +483,28 @@ img.zoom{cursor:zoom-in}
   .sticker{display:none}
 }
 @media (max-width:760px){
-  :root{--nav-h:56px}
+  :root{--nav-h:62px}
+  .nav nav{gap:clamp(4px,2vw,24px);padding-top:calc((var(--nav-h) - 40px)/2)}
+  .nav nav a{font-size:1.1rem}
+  .nav .ride{width:44px;bottom:calc((var(--nav-h) - 40px)/2 - 6px)}
+  .logo{font-size:1.1rem;padding:6px 7px;margin-left:-7px}
+  .nav nav{margin-right:-7px}
+  .nav nav a{padding:6px 7px}
   .work,.two,.two.lead,.featgrid,.trio,.checks,.mech,.summary{grid-template-columns:1fr}
   .featgrid>img{order:-1;max-height:520px}
   .callout{grid-template-columns:1fr;gap:16px}.callout .arrows{display:none}
   .contact dl{grid-template-columns:1fr}
-  .contact .deck{display:none}
+  .ct-top{grid-template-columns:1fr}
+  .contact .deck{max-width:360px;justify-self:center}
   .summary video{max-height:70vh;width:auto;max-width:100%;margin:0 auto}
   .sys .row{grid-template-columns:1fr}.sys .arr{width:46px;margin:6px auto;transform:rotate(90deg)}
   .how{grid-template-columns:1fr}.gal2{gap:12px}
   .phone{max-width:200px;border-radius:36px;padding:6px}.page figure .phone img{border-radius:30px}.phone .island{top:12px;height:16px}
-  .nav nav a{padding:7px 9px;font-size:.9rem}
+
   .hbar{grid-template-columns:6.4em 1fr 3.4em}
   
 }
-@media (max-width:560px){.gal2.refs{grid-template-columns:repeat(2,minmax(0,1fr));max-width:440px}.combo{grid-template-columns:1fr}.logo span{display:none}.facts li{grid-template-columns:6.6em 1fr}}
+@media (max-width:560px){.gal2.refs{grid-template-columns:repeat(2,minmax(0,1fr));max-width:440px}.combo{grid-template-columns:1fr}.facts li{grid-template-columns:6.6em 1fr}}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}
@@ -461,7 +517,8 @@ img.zoom{cursor:zoom-in}
 <!-- Opening animation (js/intro.js draws the skater on top of this) -->
 <div id="intro" role="img" aria-label="Opening animation: a 3D model of Jayden runs up to a brick wall and spray-paints Jayden Low on it, tosses the can labelled Portfolio onto the pavement, then rides back in and kickflips over it">
   <div class="i-top mono"><span>UW &middot; HCDE</span></div>
-  <div class="i-title" aria-hidden="true"><span class="i-line">Jayden<i style="left:22%;--h:.42em"></i><i style="left:71%;--h:.7em"></i></span><span class="i-line">Low<i style="left:38%;--h:.55em"></i></span></div>
+  <div class="i-lamp" aria-hidden="true"></div><div class="i-pipe" aria-hidden="true"></div>
+  <div class="i-title" aria-hidden="true"><span class="i-line">Jayden</span><span class="i-line">Low</span></div>
   <div class="i-ground"></div>
   <div class="i-trick" aria-hidden="true"><small>Trick</small>Kickflip</div>
   <div class="i-load mono">Dropping in</div>
@@ -469,26 +526,24 @@ img.zoom{cursor:zoom-in}
 </div>
 
 <header class="nav"><div class="wrap">
-  <a class="logo" href="#home" aria-label="Jayden Low, home (replays the kickflip)" title="Replay the kickflip"><i></i><span>Jayden Low</span></a>
-  <nav aria-label="Main"><a href="#work" data-nav="work">Work</a><a href="#about" data-nav="about">About</a><a href="#contact" data-nav="contact">Contact</a></nav>
+  <a class="logo" href="#home" aria-label="Jayden Low, home (replays the intro)" title="Replay the intro"><span>Jayden Low</span></a>
+  <nav aria-label="Main"><a href="#work" data-nav="work">Work</a><a href="#about" data-nav="about">About</a><a href="#contact" data-nav="contact">Contact</a></nav><svg class="sk ride" viewBox="0 0 120 40" aria-hidden="true"><path d="M3 8.5Q9 18.5 18 18.5L102 18.5Q111 18.5 117 8.5L118.6 9.6Q112 21.8 102 21.8L18 21.8Q8 21.8 1.4 9.6Z" fill="#c98a4b"/><path d="M2.6 7.2Q9 17.2 18 17.2L102 17.2Q111 17.2 117.4 7.2" fill="none" stroke="#1c1b1a" stroke-width="3.4" stroke-linecap="round"/><path d="M3 5.8Q9.6 15.6 18 15.6L102 15.6Q110.4 15.6 117 5.8" fill="none" stroke="#4a4744" stroke-width=".7" stroke-linecap="round"/><path d="M1.6 10Q8 21.8 18 21.8L102 21.8Q112 21.8 118.4 10" fill="none" stroke="#f2591b" stroke-width="1.6" stroke-linecap="round"/><g fill="#9a9da3" stroke="#4b4d51" stroke-width=".6"><rect x="24" y="22" width="12" height="2.6" rx=".6"/><path d="M23 24.6h14l-2.6 5.2h-8.8z"/><rect x="84" y="22" width="12" height="2.6" rx=".6"/><path d="M83 24.6h14l-2.6 5.2h-8.8z"/></g><g class="wh"><circle cx="30" cy="32" r="6.4" fill="#f3ecd9" stroke="#141312" stroke-width="1"/><circle cx="30" cy="32" r="2.7" fill="#8d9096" stroke="#4b4d51" stroke-width=".5"/><path d="M24.8 32h10.4M30 26.8v10.4" stroke="#141312" stroke-width=".8" opacity=".55"/><circle cx="34.3" cy="32" r=".9" fill="#f2591b"/></g><g class="wh"><circle cx="90" cy="32" r="6.4" fill="#f3ecd9" stroke="#141312" stroke-width="1"/><circle cx="90" cy="32" r="2.7" fill="#8d9096" stroke="#4b4d51" stroke-width=".5"/><path d="M84.8 32h10.4M90 26.8v10.4" stroke="#141312" stroke-width=".8" opacity=".55"/><circle cx="94.3" cy="32" r=".9" fill="#f2591b"/></g></svg>
 </div></header>
 <div id="prog" aria-hidden="true"><b></b><img src="images/site/board.webp" alt=""></div>
 
 <!-- ============ HOME ============ -->
 <main class="view on" id="home">
   <section class="hero wrap">
-    <div>
-      <p class="eyebrow mono" data-in style="--i:0">UX/UI &middot; Research &middot; Graphic design</p>
-      <h1 data-in style="--i:1">I design things people can <em>find their way</em> around.</h1>
-      <p class="lede" data-in style="--i:2">I&rsquo;m <b>Jayden Low</b>, a Human Centered Design &amp; Engineering student at the <b>University of Washington</b> in Seattle. My work runs from a sports app for students to library signage to a skate game you steer with your phone.</p>
-      <div class="cta-row" data-in style="--i:3">
-        <a class="btn" href="#work">See my work <span class="ar">&darr;</span></a>
-        <a class="btn ghost" href="#contact">Get in touch</a>
-        <span class="aside hand"><svg viewBox="0 0 40 30" aria-hidden="true"><path d="M37 6C26 3 12 8 5 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M4 11l1 12 11-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>then I go skate</span>
-      </div>
+    <h1 aria-label="Jayden Low: UX/UI design, user research, prototyping and interaction design"><span class="l" data-in style="--i:1"><b>UX/UI Design</b><b>User Research</b></span> <span class="r" data-in style="--i:2"><b>Prototyping</b><b>Interaction Design</b></span></h1>
+    <p class="lede" data-in style="--i:3">I&rsquo;m <b>Jayden Low</b>, a Human Centered Design &amp; Engineering student at the <b>University of Washington</b> in Seattle.</p>
+    <div class="cta-row" data-in style="--i:4">
+      <a class="btn" href="#work">See my work <span class="ar">&darr;</span></a>
+      <a class="btn ghost" href="#contact">Get in touch</a>
     </div>
+    <p class="open mono" data-in style="--i:5"><i></i>Open to all opportunities</p>
     <div class="stagecol">
       <div class="stage" id="stage">
+        <p class="note hand" aria-hidden="true"><svg viewBox="0 0 46 34"><path d="M43 4C30 2 14 10 6 28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M3 16l3 13 12-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>drag me, tap to flip</p>
         <svg class="strap" aria-hidden="true"><path class="edge" id="strapPath"/><path class="band"/><path class="weave"/><path class="sheen"/><text dy="2.6"><textPath href="#strapPath" startOffset="0">Jayden Low &#10022; UW HCDE &#10022; Jayden Low &#10022; UW HCDE &#10022; Jayden Low &#10022; UW HCDE &#10022; Jayden Low &#10022; UW HCDE &#10022;</textPath></text></svg>
         <div class="badge" id="badge" role="group" aria-label="Jayden's ID badge. Drag it to swing it, or flip it for contact details.">
           <svg class="clip" viewBox="0 0 40 70" aria-hidden="true">
@@ -521,7 +576,6 @@ img.zoom{cursor:zoom-in}
             </div>
           </div>
         </div>
-        <p class="hint mono" aria-hidden="true">Drag the badge &middot; click to flip</p>
       </div>
     </div>
   </section>
@@ -530,7 +584,7 @@ img.zoom{cursor:zoom-in}
 
   <!-- WORK -->
   <section class="sec wrap" id="work">
-    <div class="sec-head rv"><div><span class="sec-no mono">01 / Selected work</span><h2>Projects</h2></div><p>Four projects across product design, research, visual design and building things that run.</p></div>
+    <div class="sec-head rv"><h2>Projects</h2><p>Four projects across product design, research, visual design and building things that run.</p></div>
     <div class="work">
       <a class="proj rv" href="#husky">
         <div class="shot husky"><span class="no mono">01</span><img src="images/site/husky.webp" alt="HuskyAthletics sign-in and profile screens"></div>
@@ -553,21 +607,16 @@ img.zoom{cursor:zoom-in}
 
   <!-- ABOUT -->
   <section class="sec wrap" id="about">
-    <div class="sec-head rv"><div><span class="sec-no mono">02 / About</span><h2>About me</h2></div></div>
+    <div class="sec-head rv"><h2>About me</h2></div>
     <div class="about">
       <div class="rv">
         <p class="say">I love designing things that are <mark>good to look at</mark> and that people actually <mark>enjoy using</mark>.</p>
-        <div class="more">
-          <p>For me a design isn&rsquo;t finished just because it works. I want it to catch your eye, feel good to use and leave you with a bit of fun, whether that&rsquo;s an app screen, a poster on a wall or a game you play with your phone.</p>
-          <p>I sweat the visual details: <b>colour, type, layout and motion</b>. Then I lean on research to make sure the people it&rsquo;s for find it clear and easy, not just pretty.</p>
-          <p>I&rsquo;m studying Human Centered Design &amp; Engineering at the University of Washington. Outside class I design posters for the Skate Club and skate Red Square, which is where the idea for my game came from.</p>
-        </div>
         <ul class="facts">
           <li><span class="mono">Degree</span><b>BS, Human Centered Design &amp; Engineering</b></li>
           <li><span class="mono">School</span><b>University of Washington</b></li>
           <li><span class="mono">Based In</span><b>Seattle, Washington</b></li>
           <li><span class="mono">Focus</span><b>UX/UI, Research, Graphic Design</b></li>
-          <li><span class="mono">Off The Clock</span><b>Skating, Taekwondo, Creating Games With Claude</b></li>
+          <li><span class="mono">Off The Clock</span><b>Skating, Taekwondo, Side Quests With Friends</b></li>
         </ul>
       </div>
       <div class="rv">
@@ -584,7 +633,7 @@ img.zoom{cursor:zoom-in}
     </div>
     <div class="does">
       <div class="rv"><span class="mono">Visual Design</span><h3>Make it look good</h3><p>Posters, signage and screens with colour, type and layout that make people look twice.</p></div>
-      <div class="rv"><span class="mono">UX/UI &amp; Research</span><h3>Make it feel easy</h3><p>Surveys, critiques and play-tests, so the people using it find it clear and comfortable.</p></div>
+      <div class="rv"><span class="mono">UX/UI &amp; Research</span><h3>Make it feel easy</h3><p>Interviews, surveys and usability tests to understand the people I&rsquo;m designing for, so what I make is something they actually enjoy using.</p></div>
       <div class="rv"><span class="mono">Build</span><h3>Make it fun</h3><p>Prototypes, 3D models in Blender, and games I create with Claude that people can actually play.</p></div>
     </div>
   </section>
@@ -592,10 +641,38 @@ img.zoom{cursor:zoom-in}
   <!-- CONTACT -->
   <section class="contact" id="contact">
     <div class="wrap">
-      <img class="deck" src="images/site/board.webp" alt="" loading="lazy">
-      <span class="mono">03 / Contact</span>
-      <h2>Let&rsquo;s make something <em>together.</em></h2>
+            <div class="ct-top">
+        <div>
+        <h2>Let&rsquo;s make something <em>together.</em></h2>
       <div class="row"><a class="btn light" id="send" href="mailto:lowjay00@uw.edu?subject=Hello%20Jayden">Email me <span class="ar">&rarr;</span></a><a class="btn light ghost" href="https://www.linkedin.com/in/jaydenlow" target="_blank" rel="noopener">LinkedIn <span class="ar">&nearr;</span></a></div>
+        </div>
+      <svg class="deck" viewBox="0 0 640 330" role="img" aria-label="My skateboard, with a JLOW grip tape design">
+        <defs>
+          <pattern id="bd-grit" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="#1e1d1c"/><circle cx="1.2" cy="1.4" r=".8" fill="#3b3835"/><circle cx="4.6" cy="3.8" r=".7" fill="#2f2d2b"/><circle cx="2.6" cy="5.8" r=".6" fill="#48443f"/><circle cx="6" cy=".8" r=".5" fill="#34312e"/></pattern>
+          <clipPath id="bd-top"><rect x="-262" y="-58" width="524" height="116" rx="58"/></clipPath>
+          <linearGradient id="bd-ends" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".4"/><stop offset=".13" stop-color="#000" stop-opacity="0"/><stop offset=".87" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></linearGradient>
+          <linearGradient id="bd-sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient>
+          <radialGradient id="bd-wheel" cx=".38" cy=".34" r=".75"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#d6cbb2"/></radialGradient>
+        </defs>
+        <g transform="translate(320 150) rotate(-13)">
+          <g fill="#f4f0e8" stroke="#f4f0e8" stroke-width="18" stroke-linejoin="round"><rect x="-262" y="-58" width="524" height="128" rx="60"/><circle cx="-172" cy="86" r="23"/><circle cx="172" cy="86" r="23"/></g>
+          <g fill="#a7aab0" stroke="#55585c" stroke-width="2"><path d="M-198 62h52l-7 20h-38z"/><path d="M146 62h52l-7 20h-38z"/></g>
+          <circle cx="-172" cy="86" r="23" fill="url(#bd-wheel)" stroke="#141312" stroke-width="3"/><circle cx="-172" cy="86" r="8.5" fill="#8d9096" stroke="#4b4d51" stroke-width="2"/><circle cx="172" cy="86" r="23" fill="url(#bd-wheel)" stroke="#141312" stroke-width="3"/><circle cx="172" cy="86" r="8.5" fill="#8d9096" stroke="#4b4d51" stroke-width="2"/>
+          <rect x="-262" y="-50" width="524" height="116" rx="58" fill="#c98a4b"/>
+          <path d="M-210 60H210" stroke="#8a5528" stroke-width="2" opacity=".6"/>
+          <rect x="-262" y="-58" width="524" height="116" rx="58" fill="url(#bd-grit)"/>
+          <g clip-path="url(#bd-top)">
+            <rect x="-236" y="-60" width="38" height="120" fill="#f2591b"/><rect x="198" y="-60" width="38" height="120" fill="#f2591b"/>
+            <rect x="-190" y="-60" width="10" height="120" fill="#c8f135"/><rect x="180" y="-60" width="10" height="120" fill="#c8f135"/>
+            <text x="0" y="24" text-anchor="middle" font-family="'Sedgwick Ave Display','Caveat',cursive" font-size="80" fill="#c8f135" stroke="#141312" stroke-width="6" paint-order="stroke">JLOW</text>
+            <rect x="-262" y="-58" width="524" height="116" fill="url(#bd-grit)" opacity=".28"/>
+            <circle cx="-182" cy="-15" r="4.2" fill="#9a9da3" stroke="#3f4144" stroke-width="1.4"/><circle cx="-182" cy="15" r="4.2" fill="#9a9da3" stroke="#3f4144" stroke-width="1.4"/><circle cx="-160" cy="-15" r="4.2" fill="#9a9da3" stroke="#3f4144" stroke-width="1.4"/><circle cx="-160" cy="15" r="4.2" fill="#9a9da3" stroke="#3f4144" stroke-width="1.4"/><circle cx="160" cy="-15" r="4.2" fill="#9a9da3" stroke="#3f4144" stroke-width="1.4"/><circle cx="160" cy="15" r="4.2" fill="#9a9da3" stroke="#3f4144" stroke-width="1.4"/><circle cx="182" cy="-15" r="4.2" fill="#9a9da3" stroke="#3f4144" stroke-width="1.4"/><circle cx="182" cy="15" r="4.2" fill="#9a9da3" stroke="#3f4144" stroke-width="1.4"/>
+            <rect x="-262" y="-58" width="524" height="116" fill="url(#bd-ends)"/>
+            <rect x="-262" y="-58" width="524" height="116" fill="url(#bd-sheen)"/>
+          </g>
+        </g>
+      </svg>
+      </div>
       <dl>
         <div><dt class="mono">Email</dt><dd><a href="mailto:lowjay00@uw.edu?subject=Hello%20Jayden">lowjay00@uw.edu</a></dd></div>
         <div><dt class="mono">Phone</dt><dd><a href="tel:+15624886781">562-488-6781</a></dd></div>
@@ -730,7 +807,7 @@ img.zoom{cursor:zoom-in}
         <figure><img class="zoom" src="images/site/skFinal.webp" alt="Final poster" loading="lazy"><figcaption>Final</figcaption></figure>
       </div>
     </section>
-    <section class="page brick"><img class="sticker g2" src="images/site/graf.webp" alt="" loading="lazy"><figure class="wall"><img class="zoom" src="images/site/tSkate.webp" alt="Final poster taped to a wall" loading="lazy"><figcaption>Final poster, printed and posted</figcaption></figure></section>
+    <section class="page brick"><img class="sticker g2" src="images/site/graf.webp" alt="" loading="lazy"><figure class="taped"><span class="tape t1"></span><span class="tape t2"></span><span class="tape t3"></span><span class="tape t4"></span><img class="zoom" src="images/site/tSkate.webp" alt="Final poster taped to a wall" loading="lazy"><figcaption>Final poster, printed and posted</figcaption></figure></section>
     <section class="page brick"><img class="sticker g3" src="images/site/graf.webp" alt="" loading="lazy"><figure><img class="zoom solo" src="images/site/skAlt.webp" alt="Skate Club poster" loading="lazy"></figure></section>
     <section class="page brick"><img class="sticker g4" src="images/site/graf.webp" alt="" loading="lazy"><figure><img class="zoom solo" src="images/site/skNew.webp" alt="Skate Club poster" loading="lazy"></figure></section>
   </div>
@@ -847,7 +924,7 @@ img.zoom{cursor:zoom-in}
   </div>
 </main>
 
-<footer><div class="wrap"><span>&copy; 2026 Jayden Low &middot; Seattle, WA</span><span><button type="button" id="replay">Replay the kickflip &#8635;</button></span></div></footer>
+<footer><div class="wrap"><span>&copy; 2026 Jayden Low &middot; Seattle, WA</span><span><button type="button" id="replay">Replay intro &#8635;</button></span></div></footer>
 
 <div id="lb"><img alt=""></div>
 
@@ -878,7 +955,33 @@ img.zoom{cursor:zoom-in}
     $$('video[data-auto]').forEach(function(x){if(x.closest('.view').id===id){x.muted=true;var p=x.play();if(p&&p.catch)p.catch(function(){})}else x.pause()});
     first=false;progress();
   }
-  function setNav(cur){$$('.nav nav a[data-nav]').forEach(function(a){if(a.getAttribute('data-nav')===cur)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
+  function setNav(cur){$$('.nav nav a[data-nav]').forEach(function(a){if(a.getAttribute('data-nav')===cur)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});Ride.go(cur)}
+  // the little board in the nav bar: rolls under the active link (or under my name at the top of the home page),
+  // its wheels turning by the distance it covers
+  var Ride=(function(){
+    var bar=$('.nav .wrap'),logo=$('.nav .logo'),sk=$('.nav .ride'),wh=$$('.wh',sk),x=null,turn=0,cur=null;
+    var still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function target(n){var a=n?$('.nav nav a[data-nav="'+n+'"]'):logo;if(!a)return null;var r=a.getBoundingClientRect(),b=bar.getBoundingClientRect();return r.left-b.left+r.width/2-(sk.getBoundingClientRect().width||58)/2}
+    function put(t,anim){
+      var d=x==null?0:t-x,w=sk.getBoundingClientRect().width||58,r=6.4*w/120;
+      var dur=anim&&!still?Math.max(.8,Math.min(1.6,Math.abs(d)/260)):0;
+      sk.style.transitionDuration=dur+'s,.25s';wh.forEach(function(g){g.style.transitionDuration=dur+'s'});
+      turn+=d/(2*Math.PI*r)*360;x=t;
+      sk.style.transform='translateX('+t.toFixed(1)+'px)';
+      wh.forEach(function(g){g.style.transform='rotate('+turn.toFixed(1)+'deg)'});
+    }
+    function go(n){
+      if(n===cur&&x!=null)return;cur=n;var t=target(n);
+      logo.classList.toggle('here',!n);
+      if(t==null){sk.classList.remove('on');return}
+      if(x==null){put(t-70,false);sk.getBoundingClientRect()} // first time: roll in from the left
+      sk.classList.add('on');put(t,true);
+    }
+    function snap(){if(cur!=null){var t=target(cur);if(t!=null)put(t,false)}}
+    addEventListener('resize',snap);
+    if(document.fonts)document.fonts.ready.then(snap);
+    return{go:go};
+  })();
   // on the home page the nav follows the section you're reading
   function spy(){if(document.body.getAttribute('data-v')!=='home')return;var cur='';['work','about','contact'].forEach(function(n){if(document.getElementById(n).getBoundingClientRect().top<innerHeight*.45)cur=n});setNav(cur)}
   addEventListener('scroll',spy,{passive:true});
@@ -916,7 +1019,7 @@ img.zoom{cursor:zoom-in}
     var G=1900,AIR=2.4,MAXV=1000,THROW=440,DT=1/120;          // px/s^2, 1/s damping, px/s speed caps
     var ax=0,ay=-24,L=150,x=0,y=0,vx=0,vy=0,ang=0,angV=0,tilt=0;
     var drag=null,raf=0,last=0,acc=0,calm=0,started=false;
-    function layout(){var w=stage.clientWidth,h=stage.clientHeight,bh=badge.offsetHeight||400;ax=w/2;L=Math.max(70,Math.min(h-bh-52-ay,h*.42))}
+    function layout(){var w=stage.clientWidth,h=stage.clientHeight,bh=badge.offsetHeight||400;ax=w/2;L=Math.max(70,Math.min(h-bh-90-ay,h*.3));var nt=stage.querySelector(".note");if(nt)nt.style.top=(ay+L+bh+22)+"px"}
     function place(a){layout();x=ax+Math.sin(a)*L;y=ay+Math.cos(a)*L;vx=vy=0;ang=-a;angV=0;tilt=0}
     function step(){
       if(drag){ // the hand pulls the badge along with a critically damped spring: smooth, never snappy
@@ -1084,9 +1187,104 @@ function sweep(g, each) {
 }
 const paint = {
   at: (g) => sweep(g),
-  set: (g) => { if (g === paint.last) return; paint.last = g; sweep(g, (l, p) => l.style.setProperty('--p', p * 114 + '%')); },
+  set: (g) => { if (g === paint.last) return; paint.last = g; sweep(g, (l, p) => l.style.setProperty('--p', p * 114 + '%')); drips.pass(g); },
   last: -1,
 };
+
+// Paint drips. Each word is drawn into a hidden canvas in the same font to find where its strokes bottom out; drips hang
+// from a few of those spots on a canvas laid over the word, starting inside the letter so they run out over its outline.
+// A drip starts running once the spray has passed it: quick at first, then creeping to a stop, with a bead at the end.
+const drips = (() => {
+  let list = [], cvs = [], raf = 0;
+  const seeded = (s) => () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+  function setup() {
+    if (!geo) sweep(0);
+    let acc = 0;
+    list = []; cvs = [];
+    lines.forEach((l, li) => {
+      let cv = l.querySelector('.i-drips');
+      if (!cv) { cv = document.createElement('canvas'); cv.className = 'i-drips'; cv.setAttribute('aria-hidden', 'true'); l.appendChild(cv); }
+      const cs = getComputedStyle(l), fs = parseFloat(cs.fontSize), w = l.offsetWidth, h = l.offsetHeight, H = h * 2.2, dpr = Math.min(2, devicePixelRatio || 1);
+      cv.width = Math.round(w * dpr); cv.height = Math.round(H * dpr); cv.style.width = w + 'px'; cv.style.height = H + 'px';
+      const entry = { cv, dpr, w, H, fs, glyph: null }; cvs.push(entry);
+      // the letters' shapes, laid out exactly like the DOM text (same font, spacing, padding and baseline)
+      const g = document.createElement('canvas'); g.width = Math.ceil(w); g.height = Math.ceil(h);
+      const x = g.getContext('2d', { willReadFrequently: true }), text = l.firstChild.textContent.toUpperCase();
+      x.font = `400 ${fs}px "Sedgwick Ave Display"`; x.letterSpacing = 0.01 * fs + 'px';
+      const m = x.measureText(text), A = m.fontBoundingBoxAscent, D = m.fontBoundingBoxDescent, lh = parseFloat(cs.lineHeight) || fs;
+      x.fillText(text, parseFloat(cs.paddingLeft), parseFloat(cs.paddingTop) + (lh - (A + D)) / 2 + A);
+      entry.glyph = g; // the letters' fill, for keeping the drips' outlines off the letters
+      const px = x.getImageData(0, 0, g.width, g.height).data, bottom = [];
+      for (let c = 0; c < g.width; c++) { bottom[c] = -1; for (let r = g.height - 1; r >= 0; r--) if (px[(r * g.width + c) * 4 + 3] > 140) { bottom[c] = r; break; } }
+      // candidate spots: the lowest point of a stroke (lower than everything ~0.1em either side) where the stroke has some width
+      const win = Math.round(0.1 * fs), cand = [];
+      for (let c = win; c < g.width - win; c++) {
+        const b = bottom[c]; if (b < 0) continue;
+        let low = true, wide = 0;
+        for (let k = -win; k <= win && low; k++) { if (bottom[c + k] > b) low = false; if (Math.abs(bottom[c + k] - b) < fs * 0.03) wide++; }
+        if (low && wide > win * 0.6) cand.push(c);
+      }
+      const rnd = seeded(7 + li * 13), pick = [], want = Math.max(2, Math.round(text.length / 2.4));
+      for (let tries = 0; tries < 200 && pick.length < want && cand.length; tries++) {
+        const c = cand[Math.floor(rnd() * cand.length)];
+        if (pick.every((p) => Math.abs(p - c) > fs * 0.42)) pick.push(c);
+      }
+      const frac = geo.rects[li].width / geo.total;
+      pick.sort((a, b) => a - b).forEach((c) => {
+        const dw = fs * (0.042 + rnd() * 0.03);
+        list.push({ li, x: c, y: bottom[c] - fs * 0.07, w: dw, L: fs * (0.28 + rnd() * 0.55), wob: (rnd() - 0.5) * dw * 0.9, at: acc + (c / w) * frac + 0.02, dur: 1.4 + rnd() * 1.2, t0: 0 });
+      });
+      acc += frac;
+    });
+  }
+  // the drip's outline as a path: a small fillet where it leaves the letter, a thin wobbly stream, a bead at the end
+  function shape(c, d, p) {
+    const L = d.L * p, w = d.w;
+    const x0 = d.x, y0 = d.y, yb = y0 + L, wob = d.wob * Math.min(1, L / d.L), neck = Math.min(L, w * 1.8), r = w * 0.6 * Math.min(1, 0.55 + p);
+    c.moveTo(x0 - w * 1.15, y0);
+    c.quadraticCurveTo(x0 - w * 0.5, y0 + w * 0.25, x0 - w * 0.46 + wob * 0.25, y0 + neck);
+    c.quadraticCurveTo(x0 - w * 0.4 + wob * 0.6, (y0 + neck + yb) / 2, x0 - r * 0.8 + wob, yb - r * 1.2);
+    c.arc(x0 + wob, yb - r, r, Math.PI * 1.1, -Math.PI * 0.1, true);
+    c.quadraticCurveTo(x0 + w * 0.4 + wob * 0.6, (y0 + neck + yb) / 2, x0 + w * 0.46 + wob * 0.25, y0 + neck);
+    c.quadraticCurveTo(x0 + w * 0.5, y0 + w * 0.25, x0 + w * 1.15, y0);
+    c.closePath();
+  }
+  const PAINT = '#ff6b1a';
+  // Drawn like the letters: an outline as thick as theirs (-webkit-text-stroke .03em, stroke under the fill), then flat paint.
+  // The outline is wiped wherever it would cross a letter, so it flows from the letter's outline round the drip, and the
+  // drip's paint covers the letter's outline where it runs out of it: one shape, like a real outlined drip.
+  function draw(now) {
+    let running = false;
+    cvs.forEach((e, li) => {
+      const { cv, dpr, w, glyph, fs } = e, c = cv.getContext('2d');
+      c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const mine = [];
+      for (const d of list) {
+        if (d.li !== li || !d.t0) continue;
+        const u = Math.min(1, (now - d.t0) / (d.dur * 1000)); if (u < 1) running = true;
+        mine.push([d, 1 - Math.pow(1 - u, 2.6)]); // fast, then creeping
+      }
+      if (!mine.length) return;
+      c.beginPath(); mine.forEach(([d, p]) => shape(c, d, p));
+      c.lineJoin = 'round'; c.lineWidth = 0.03 * fs; c.strokeStyle = '#141312'; c.stroke();
+      c.globalCompositeOperation = 'destination-out'; c.drawImage(glyph, 0, 0, glyph.width, glyph.height); c.globalCompositeOperation = 'source-over';
+      c.beginPath(); mine.forEach(([d, p]) => shape(c, d, p)); c.fillStyle = PAINT; c.fill();
+      c.lineCap = 'round'; c.strokeStyle = 'rgba(255,205,160,.55)'; // a wet highlight down each stream
+      mine.forEach(([d, p]) => { const L = d.L * p; if (L < d.w * 3) return; const wob = d.wob * Math.min(1, L / d.L); c.lineWidth = d.w * 0.14; c.beginPath(); c.moveTo(d.x - d.w * 0.18 + wob * 0.3, d.y + d.w * 2.2); c.lineTo(d.x - d.w * 0.16 + wob * 0.9, d.y + L - d.w * 1.1); c.stroke(); });
+    });
+    raf = running ? requestAnimationFrame(draw) : 0;
+  }
+  return {
+    setup,
+    reset() { cancelAnimationFrame(raf); raf = 0; list.forEach((d) => { d.t0 = 0; }); cvs.forEach(({ cv }) => cv.getContext('2d').clearRect(0, 0, cv.width, cv.height)); },
+    pass(g, instant) { // the spray has reached g: start the drips it has passed
+      const now = performance.now(); let any = false;
+      for (const d of list) if (!d.t0 && g >= d.at) { d.t0 = instant ? now - d.dur * 1000 : now; any = true; }
+      if (any && !raf) raf = requestAnimationFrame(draw);
+    },
+  };
+})();
+addEventListener('resize', () => { if (root.classList.contains('intro')) { geo = null; drips.setup(); drips.pass(paint.last, true); } });
 
 async function run() {
   if (running) return;
@@ -1119,13 +1317,14 @@ async function run() {
     const { playIntro, MARKS } = await mod;
     if (finished) return;
     geo = null; // measure the letters now that the spray font is in
+    drips.setup(); drips.reset();
     const p = playIntro(el, {
       freeze: freeze == null ? null : +freeze,
       paint,
       skip: (fn) => { end = fn; clearTimeout(bail); el.classList.add('playing'); },
       on: (k) => { if (k === 'sprayed') el.classList.add('sprayed'); if (k === 'pop') el.classList.add('pop'); if (k === 'land') el.classList.add('hit'); if (k === 'lift') reveal(); },
     });
-    if (freeze != null) { await p; clearTimeout(bail); const f = +freeze; el.classList.add('playing', f > MARKS.sprayed ? 'sprayed' : 'x', f > MARKS.pop ? 'pop' : 'x', f > MARKS.land ? 'hit' : 'x'); window.__ready = true; return; }
+    if (freeze != null) { await p; clearTimeout(bail); const f = +freeze; drips.pass(f > MARKS.sprayed ? 1 : paint.last, true); el.classList.add('playing', f > MARKS.sprayed ? 'sprayed' : 'x', f > MARKS.pop ? 'pop' : 'x', f > MARKS.land ? 'hit' : 'x'); window.__ready = true; return; }
     await p;
   } catch (e) { console.warn('[intro]', e); }
   reveal();

@@ -57,14 +57,50 @@ function makeRetarget(target, source, clip) {
 // ---- Timeline (seconds)
 // Prologue: run in, spray, toss the can, run off. Then the kickflip, on its own clock K = t - P.out.
 const P = { run: 1.4, face: 1.65, spray0: 1.92, spray1: 3.52, release: 3.74, landed: 4.17, turn: 4.27, out: 5.72 }; // face..spray0: raises the can
-const T = { settle: 1.14, pop: 1.38, land: 1.98, absorbed: 2.4, lift: 2.75, end: 3.45 };
+const T = { settle: 1.14, pop: 1.38, land: 2.18, absorbed: 2.6, lift: 2.95, end: 3.65 }; // 0.8 s in the air: a big ollie over the bin
 // When things happen on the page's clock (index.html adds classes at these times)
 export const MARKS = { sprayed: P.spray1, pop: P.out + T.pop, land: P.out + T.land, lift: P.out + T.lift, end: P.out + T.end };
 const STANCE = 0.28; // a frame of the riding clip with both feet on the board
-const POP_H = 0.55; // how high the board goes (m)
+const POP_H = 1.1; // how high the board goes (m): clears the bin and the can sticking out of it
 const ZP = 0.9; // the line he rides along, and where the can comes to rest (m in front of the wall)
 const ZS = 0.45; // where he stands to spray
 const CAN = { h: 0.28, r: 0.05 }; // the can's body (a big can, so PORTFOLIO reads on the ground, but still one hand fits round); the dome and nozzle add ~5 cm
+const BIN = { h: 0.4, r: 0.19 }; // the metal garbage can he throws the spray can into (and jumps); r is the rim radius
+const LODGE = Math.PI * 0.25; // the spray can sticks out of the bin leaning this far from upright (to the right)
+
+// A dented-looking galvanised alley bin: ribbed metal body, rolled rim, handles. full: overflowing with a trash bag and
+// crumpled paper, lid off; otherwise lid on.
+function makeBin(full, seed = 1) {
+  const g = new THREE.Group(), { h, r } = BIN, r0 = r * 0.86;
+  const tc = document.createElement('canvas'); tc.width = 256; tc.height = 128;
+  const x = tc.getContext('2d');
+  const grd = x.createLinearGradient(0, 0, 0, 128); grd.addColorStop(0, '#9aa0a6'); grd.addColorStop(0.7, '#7d8288'); grd.addColorStop(1, '#4d4a45');
+  x.fillStyle = grd; x.fillRect(0, 0, 256, 128);
+  let s = seed * 9301; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(${rnd() < 0.5 ? '40,34,28' : '200,205,210'},${0.05 + rnd() * 0.1})`; x.fillRect(rnd() * 256, rnd() * 128, 1 + rnd() * 3, 6 + rnd() * 30); } // brushed streaks
+  for (let i = 0; i < 14; i++) { x.fillStyle = `rgba(110,60,25,${0.15 + rnd() * 0.25})`; x.beginPath(); x.arc(rnd() * 256, 60 + rnd() * 68, 2 + rnd() * 7, 0, 7); x.fill(); } // rust
+  const tex = new THREE.CanvasTexture(tc); tex.colorSpace = THREE.SRGBColorSpace;
+  const metal = new THREE.MeshStandardMaterial({ map: tex, metalness: 0.55, roughness: 0.5, side: THREE.DoubleSide });
+  const steel = new THREE.MeshStandardMaterial({ color: '#8b9096', metalness: 0.7, roughness: 0.35 });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(r, r0, h, 40, 1, true), metal); body.position.y = h / 2; g.add(body);
+  const ring = (y, rad, tube) => { const m = new THREE.Mesh(new THREE.TorusGeometry(rad, tube, 8, 40), steel); m.rotation.x = Math.PI / 2; m.position.y = y; g.add(m); };
+  ring(h * 0.3, r0 + (r - r0) * 0.3 + 0.004, 0.007); ring(h * 0.66, r0 + (r - r0) * 0.66 + 0.004, 0.007); ring(h, r, 0.012); // ribs and rolled rim
+  const base = new THREE.Mesh(new THREE.CircleGeometry(r0, 32), metal); base.rotation.x = -Math.PI / 2; base.position.y = 0.004; g.add(base);
+  for (const sd of [-1, 1]) { const hd = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.007, 8, 16, Math.PI), steel); hd.position.set(sd * (r - 0.012), h * 0.8, 0); hd.rotation.set(0, Math.PI / 2, Math.PI / 2 * sd); g.add(hd); }
+  if (full) {
+    const bag = new THREE.MeshStandardMaterial({ color: '#16181a', roughness: 0.28, metalness: 0.1 });
+    const lump = (sx, sy, sz, px, py, pz) => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), bag); m.scale.set(sx, sy, sz); m.position.set(px, py, pz); g.add(m); };
+    lump(r * 0.98, 0.07, r * 0.98, 0, h - 0.01, 0); lump(0.11, 0.08, 0.1, -0.07, h + 0.03, 0.03); lump(0.09, 0.06, 0.09, 0.08, h + 0.02, -0.05);
+    const paper = new THREE.MeshStandardMaterial({ color: '#d9d2c3', roughness: 0.9, flatShading: true });
+    for (let i = 0; i < 5; i++) { const p = new THREE.Mesh(new THREE.IcosahedronGeometry(0.026 + rnd() * 0.014, 0), paper); const a = rnd() * 6.28, d = 0.05 + rnd() * 0.1; p.position.set(Math.cos(a) * d, h + 0.05 + rnd() * 0.03, Math.sin(a) * d); p.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3); g.add(p); }
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.012, 0.12), new THREE.MeshStandardMaterial({ color: '#a77b4f', roughness: 0.9 })); box.position.set(0.06, h + 0.04, 0.07); box.rotation.set(0.5, 0.4, -0.35); g.add(box); // a flattened takeaway box
+  } else {
+    const lid = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.012, r + 0.014, 0.03, 40), steel); lid.position.y = h + 0.015; g.add(lid);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(r * 0.95, 32, 10, 0, Math.PI * 2, 0, Math.PI / 2), steel); dome.scale.y = 0.18; dome.position.y = h + 0.03; g.add(dome);
+    const knob = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.007, 8, 16, Math.PI), steel); knob.position.y = h + 0.065; g.add(knob);
+  }
+  return g;
+}
 const PAINT = '#ff6b1a';
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const ease = (u) => u * u * (3 - 2 * u);
@@ -90,7 +126,7 @@ function makeCan() {
   c.fillStyle = '#141312'; c.fillRect(0, 0, 1024, 1024);
   c.fillStyle = '#f2591b'; c.fillRect(0, 110, 1024, 804); // the band, most of the body's length
   c.fillStyle = '#141312'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.font = '800 190px "Bricolage Grotesque", "Arial Black", sans-serif';
+  c.font = '900 190px "Big Shoulders Display", "Arial Black", sans-serif';
   const sx = 740 / c.measureText('PORTFOLIO').width;
   c.save(); c.translate(512, 512); c.rotate(-Math.PI / 2); c.scale(sx, 1); c.fillText('PORTFOLIO', 0, 8); c.restore();
   const tex = new THREE.CanvasTexture(cc); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
@@ -185,7 +221,7 @@ const GRIP = {
 // Resolves when the animation has finished (or was skipped); rejects if it can't run.
 export async function playIntro(el, opts = {}) {
   const [sk, an, bd, rn] = await load();
-  try { await Promise.race([document.fonts.load('800 128px "Bricolage Grotesque"'), new Promise((r) => setTimeout(r, 600))]); } catch (e) {} // for the can's lettering
+  try { await Promise.race([document.fonts.load('900 128px "Big Shoulders Display"'), new Promise((r) => setTimeout(r, 600))]); } catch (e) {} // for the can's lettering
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -194,9 +230,36 @@ export async function playIntro(el, opts = {}) {
   el.appendChild(canvas);
 
   const scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight('#ffffff', '#6b5a4c', 1.5));
-  const key = new THREE.DirectionalLight('#fff4e6', 2.3); key.position.set(-3, 5, 6); scene.add(key);
-  const rim = new THREE.DirectionalLight('#ff7a3d', 3); rim.position.set(3, 2.5, -5); scene.add(rim);
+  // a night alley: a warm sodium street lamp high on the wall (top left), cool moonlight filling from the right,
+  // and an orange bounce off the brick behind
+  scene.add(new THREE.HemisphereLight('#8796b8', '#2a1d16', 0.75));
+  const key = new THREE.DirectionalLight('#ffb36b', 3.1); key.position.set(-2.4, 6, 3.2); scene.add(key);
+  const fill = new THREE.DirectionalLight('#6f8fd6', 0.9); fill.position.set(4, 2, 5); scene.add(fill);
+  const rim = new THREE.DirectionalLight('#ff7a3d', 2.4); rim.position.set(3, 2.5, -5); scene.add(rim);
+
+  // trash: the full bin he throws the can into and jumps, and lidded bins and bags along the wall
+  const bin = makeBin(true, 3); bin.position.set(0, 0, ZP); scene.add(bin);
+  const back = [[-2.25, 0.22, 7, 0.1], [-1.82, 0.16, 11, -0.25], [2.4, 0.2, 5, 0.3]].map(([x, z, s, ry]) => { const b = makeBin(false, s); b.position.set(x, 0, z); b.rotation.y = ry; scene.add(b); return b; });
+  {
+    // trash bags: lumpy, slumped on the ground, gathered into a knot at the top, dull plastic sheen
+    const bagM = new THREE.MeshStandardMaterial({ color: '#121514', roughness: 0.5, metalness: 0.05 });
+    const bagGeo = (seed) => {
+      const geo = new THREE.SphereGeometry(1, 32, 22), p = geo.attributes.position, v = new THREE.Vector3();
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i);
+        const n = 1 + 0.09 * Math.sin(5 * v.x + seed) * Math.cos(4 * v.z + seed * 2) + 0.05 * Math.sin(11 * v.y + 3 * v.x + seed) + 0.03 * Math.sin(17 * v.z - 7 * v.y);
+        v.multiplyScalar(n);
+        if (v.y < -0.45) v.y = -0.45 + (v.y + 0.45) * 0.25; // slumps flat on the ground
+        if (v.y > 0.55) { const k = 1 - ((v.y - 0.55) / 0.6) * 0.75; v.x *= k; v.z *= k; } // gathered toward the knot
+        p.setXYZ(i, v.x, v.y, v.z);
+      }
+      geo.computeVertexNormals(); return geo;
+    };
+    for (const [x, z, sx, sy, seed] of [[-1.45, 0.18, 0.21, 0.19, 1], [-1.22, 0.34, 0.17, 0.15, 4], [2.02, 0.16, 0.2, 0.18, 7]]) {
+      const m = new THREE.Mesh(bagGeo(seed), bagM); m.scale.set(sx, sy, sx * 0.9); m.position.set(x, sy * 0.5, z); m.rotation.y = seed; scene.add(m);
+      const knot = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.08, 7), bagM); knot.position.set(x, sy * 1.55, z); knot.rotation.z = 0.3; scene.add(knot);
+    }
+  }
 
   // rider: the models face +Z; rotation.y points them where they're going.
   const rider = new THREE.Group(); scene.add(rider);
@@ -339,6 +402,10 @@ export async function playIntro(el, opts = {}) {
   shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.002; scene.add(shadow);
   const canShadow = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.26), shadow.material.clone());
   canShadow.rotation.x = -Math.PI / 2; canShadow.position.y = 0.001; scene.add(canShadow);
+  for (const b of [bin, ...back]) { // soft contact shadows under the bins
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(BIN.r * 3.2, BIN.r * 2.2), shadow.material.clone());
+    m.material.opacity = 0.75; m.rotation.x = -Math.PI / 2; m.position.set(b.position.x, 0.0015, b.position.z); scene.add(m);
+  }
 
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
   let halfW = 3, W = 1, H = 1;
@@ -354,6 +421,7 @@ export async function playIntro(el, opts = {}) {
     halfW = Math.tan((15 * Math.PI) / 180) * D * camera.aspect;
     const p = new THREE.Vector3(0, 0, 0).project(camera);
     if (gline) gline.style.top = ((1 - p.y) / 2) * h + 'px';
+    el.style.setProperty('--wall', ((1 - p.y) / 2) * h + 'px'); // where the wall meets the pavement (the drainpipe stops there)
   }
   resize();
   addEventListener('resize', resize);
@@ -406,7 +474,8 @@ export async function playIntro(el, opts = {}) {
   const runOut = (D) => { const a = 7, vmax = 4, ta = vmax / a; return D < ta ? 0.5 * a * D * D : 0.5 * a * ta * ta + vmax * (D - ta); };
   const sprayG = (t) => clamp01((t - P.spray0) / (P.spray1 - P.spray0));
   const standX = (q) => lerp(wa.x * 0.45, wb.x * 0.45, q); // he side-steps along under the name while he sprays
-  const runInFrom = () => new THREE.Vector3(standX(0), 0, ZS + 3.4); // from just in front of the camera, straight away from it to the wall
+  // from just in front of the camera, away from it to the wall (wide of the bin, so he never runs through it)
+  const runInFrom = () => new THREE.Vector3(Math.min(standX(0) - 0.3, -1.3), 0, ZS + 3.4);
   // the arm follows the paint with the zig-zag smoothed out (the mist still zig-zags), so it sweeps instead of jittering
   function aimPoint(g, out) {
     out.set(0, 0, 0);
@@ -434,8 +503,16 @@ export async function playIntro(el, opts = {}) {
     foot.parent.getWorldQuaternion(_q2); foot.quaternion.copy(_q2.invert().multiply(fq)); foot.updateMatrixWorld(true);
   }
   // the can's resting place and pose: lying on its side, top to the right, label to the camera
-  const canRestQ = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, -1, 0), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 1)));
-  const canRestP = new THREE.Vector3(0.03, CAN.r + 0.004, ZP);
+  // where the can ends up: stuck in the trash at the top of the bin, leaning right, label to the camera.
+  // lodgeAt(tilt, k) poses it for a lean of `tilt` and a size of `k`, its bottom end buried at the same spot
+  const lodgeAnchor = new THREE.Vector3(-0.1, BIN.h + 0.055, ZP + 0.03), _ld = new THREE.Vector3();
+  const canRestQ = new THREE.Quaternion(), canRestP = new THREE.Vector3();
+  function lodgeAt(tilt, k) {
+    _ld.set(Math.sin(tilt), Math.cos(tilt), 0);
+    canRestQ.setFromRotationMatrix(_mb.makeBasis(_v.set(_ld.y, -_ld.x, 0), _ld, Z));
+    canRestP.copy(lodgeAnchor).addScaledVector(_ld, (CAN.h / 2) * k);
+  }
+  lodgeAt(LODGE, 1);
   const release = { p: new THREE.Vector3(), q: new THREE.Quaternion(), ok: false };
   const sprayV = new THREE.Vector3();
 
@@ -534,11 +611,11 @@ export async function playIntro(el, opts = {}) {
       const A = runInFrom(), Bp = _v.set(xa, 0, ZS), S = A.distanceTo(Bp);
       const s = runIn(t, S);
       rider.position.copy(A).lerp(Bp, s / S);
-      rider.rotation.y = Math.PI; // back to the camera the whole way
+      rider.rotation.y = Math.atan2(Bp.x - A.x, Bp.z - A.z); // back to the camera, heading for the wall
       rr.apply((s / STRIDE) * rr.duration); // strides keep pace with the ground, so they slow down with him
       Lf.arm.quaternion.copy(CARRY[0]); Lf.fore.quaternion.copy(CARRY[1]); Lf.hand.quaternion.copy(CARRY[2]);
       const w = ease(clamp01((t - (P.run - 0.35)) / (P.face - P.run + 0.35)));
-      if (w > 0) blend(STAND, w);
+      if (w > 0) { blend(STAND, w); rider.rotation.y = lerp(rider.rotation.y, Math.PI, w); } // squares up to the wall
     } else if (t < P.spray1 + 0.02) {
       // spray: side-step along under the name, right arm sweeping after the paint
       const g = sprayG(t), q = sprayQ(t);
@@ -621,28 +698,30 @@ export async function playIntro(el, opts = {}) {
       mode = 'flying';
     }
     holdProps(mode, sprayDir);
-    if (mode === 'hand') canShadow.visible = false;
+    if (mode === 'hand') { canShadow.visible = false; can.scale.setScalar(1); }
     else placeCan(t);
     shadow.position.set(rider.position.x, 0.002, rider.position.z); shadow.scale.set(0.8, 1.2, 1); shadow.material.opacity = 0.75;
   }
 
-  // the can after it leaves his hand: an arc onto the pavement, a bounce, then it rocks to a stop label-out
+  // the can after it leaves his hand: an arc over his shoulder into the full bin, where it sticks in the trash,
+  // wobbles from the impact, then powers up
   function placeCan(t) {
     const fl = P.landed - P.release;
     const u = clamp01((t - P.release) / fl);
     if (u < 1) {
+      lodgeAt(LODGE, 1);
       can.position.lerpVectors(release.p, canRestP, u);
-      can.position.y = lerp(release.p.y, canRestP.y, u) + 0.9 * 4 * u * (1 - u) * (1 - u * 0.3);
+      can.position.y = lerp(release.p.y, canRestP.y, u) + 0.75 * 4 * u * (1 - u);
       can.quaternion.slerpQuaternions(release.q, canRestQ, ease(u));
       can.quaternion.multiply(_q1.setFromAxisAngle(_v.set(1, 0, 0), (1 - u) * (1 - u) * Math.PI * 3)); // tumbling end over end
+      can.scale.setScalar(1);
     } else {
       const s = t - P.landed;
-      can.position.copy(canRestP);
-      can.position.y += 0.07 * Math.max(0, Math.sin(Math.min(Math.PI, s * 14))) * Math.exp(-s * 3);
-      can.quaternion.copy(canRestQ).multiply(_q1.setFromAxisAngle(_v.set(0, 1, 0), 0.5 * Math.sin(s * 11) * Math.exp(-s * 5))); // rocks on its round side
+      lodgeAt(LODGE + 0.3 * Math.sin(s * 15) * Math.exp(-s * 6), 1); // thunk: rocks in the trash, settles
+      can.position.copy(canRestP); can.quaternion.copy(canRestQ); can.scale.setScalar(1);
+      bin.rotation.z = 0.05 * Math.sin(s * 22) * Math.exp(-s * 8); // the bin rattles as it lands
     }
-    canShadow.visible = true; canShadow.position.set(can.position.x, 0.001, can.position.z);
-    canShadow.material.opacity = 0.7 / (1 + (can.position.y - canRestP.y) * 4);
+    canShadow.visible = false;
   }
 
   // ---- the kickflip (its own clock k)
@@ -651,7 +730,7 @@ export async function playIntro(el, opts = {}) {
     showOwnHands(true);
     mist.forEach((s) => { s.visible = false; });
     rider.rotation.y = Math.PI / 2;
-    const mid = (T.pop + T.land) / 2, X0 = halfW + 1.1, v = Math.max(X0 / mid, 2.15); // fast enough to land clear of the can on narrow screens
+    const mid = (T.pop + T.land) / 2, X0 = halfW + 1.1, v = Math.max(X0 / mid, 2.6); // fast enough to take off and land clear of the (grown) can on narrow screens
     const x = v * (k - mid);
     rider.position.set(x, 0, ZP);
     const ct = k < T.settle ? 1.0 + 1.3 * k : STANCE + Math.max(0, k - T.land) * 0.2;
@@ -755,6 +834,22 @@ export async function playIntro(el, opts = {}) {
       frame(tt); const h = which === 'R' ? handR : handL, c = h.getWorldPosition(new THREE.Vector3());
       const cam = new THREE.PerspectiveCamera(fov, W / H, 0.01, 50); cam.position.copy(c).add(new THREE.Vector3(...off)); cam.lookAt(c);
       renderer.render(scene, cam); return true;
+    };
+    // closest the ride board comes to the can at frame t (m; negative = they overlap)
+    el.__clash = (tt) => {
+      frame(tt); board.updateMatrixWorld(true); can.updateMatrixWorld(true);
+      const inv = can.matrixWorld.clone().invert(), M = boardRoll.matrixWorld, p = new THREE.Vector3();
+      let best = 9;
+      for (const q of pts) {
+        p.copy(q).applyMatrix4(M).applyMatrix4(inv); // into the can's own (unscaled) frame
+        const s = can.scale.x, rr = Math.hypot(p.x, p.z) - CAN.r, yy = Math.max(-CAN.h / 2 - p.y, p.y - (CAN.h / 2 + CAN.r * 0.75 + 0.03));
+        best = Math.min(best, (Math.max(rr, yy) > 0 ? Math.hypot(Math.max(rr, 0), Math.max(yy, 0)) : Math.max(rr, yy)) * s);
+        // the bin, with the trash heaped ~8 cm over its rim
+        p.copy(q).applyMatrix4(M).sub(bin.position);
+        const br = Math.hypot(p.x, p.z) - BIN.r - 0.012, by = p.y - (BIN.h + 0.08);
+        best = Math.min(best, Math.max(br, by) > 0 ? Math.hypot(Math.max(br, 0), Math.max(by, 0)) : Math.max(br, by));
+      }
+      return +best.toFixed(3);
     };
     // where the posable hands are on screen (px), for close-ups
     el.__hands = (tt) => { frame(tt); const s = (o) => { const p = o.getWorldPosition(new THREE.Vector3()).project(camera); return [Math.round((p.x + 1) / 2 * W), Math.round((1 - p.y) / 2 * H)]; }; return { R: s(handR), L: s(handL) }; };
