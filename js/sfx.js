@@ -60,6 +60,12 @@ export function door(open = 1.45) {
 }
 export const rattle = () => play('shake', { gain: 0.9 });                                   // shaking the can
 export const spray = (dur) => play('spray', { offset: 0.05, dur: Math.min(dur + 0.1, 1.75), gain: 0.75, fade: 0.12 }); // the hiss
+// a longer hiss for the About wall's tag: the spray clip chained with overlaps for `sec` seconds.
+// Only when sound is already allowed (the visitor has clicked something), so nothing queues up and plays late.
+export function sprayFor(sec) {
+  if (!ok() || ctx.state !== 'running') return;
+  for (let t = 0; t < sec; t += 1.4) play('spray', { at: t, offset: 0.05, dur: Math.min(1.75, sec - t + 0.15), gain: 0.55, fade: 0.18 });
+}
 export const clang = () => play('clang', { gain: 1 });                                      // metal can into the metal bin
 export const pop = () => play('pop', { offset: 0.04, gain: 1 });                            // tail snapping on the ground
 export const land = () => play('land', { offset: 0.03, gain: 1 });                          // the deck slapping down on four wheels
