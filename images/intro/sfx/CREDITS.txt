@@ -1,0 +1,11 @@
+Sound effects for the opening animation: trimmed, layered and faded from recordings released under
+Creative Commons 0 (public domain) on Freesound.org. CC0 needs no attribution; the sources are listed for reference.
+
+door-start.mp3, door-stop.mp3  "Automatic Garage Roller Door Opening" by freesoundjon01   https://freesound.org/people/freesoundjon01/sounds/202666/
+shake.mp3                      "Spray Paint Shake" by Tillion                             https://freesound.org/people/Tillion/sounds/580537/
+spray.mp3                      "Spraying paint can" by Eoghan_HS                          https://freesound.org/people/Eoghan_HS/sounds/875275/
+clang.mp3                      "MetalWheelBinBash" by RoyalRose                           https://freesound.org/people/RoyalRose/sounds/560302/
+                               + "Hitting a Metal Can" by danlucaz                        https://freesound.org/people/danlucaz/sounds/500029/
+pop.mp3                        "skateboard ollie" by nolimitkid                           https://freesound.org/people/nolimitkid/sounds/515229/
+land.mp3                       "skateboard drop 1" by FOSSarts                            https://freesound.org/people/FOSSarts/sounds/740121/
+squeaks.mp3                    "ratty squeaks.wav" by Reitanna                            https://freesound.org/people/Reitanna/sounds/217767/
