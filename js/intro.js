@@ -1,5 +1,6 @@
 // Opening animation: the skater runs in with a spray can and his board under his arm, sprays the name on the wall,
-// tosses the can over his shoulder onto the pavement (it says PORTFOLIO), sprints off left, then rides back in and kickflips over it.
+// tosses the can over his shoulder into a full garbage can, sprints off left, then rides back in and kickflips over it.
+// Rats scatter as he bursts out of the garage. Sounds are cued through opts.sfx (js/sfx.js).
 // Uses the Skate UW assets: skater.glb (rigged), the Mixamo riding and running clips, and the in-game board.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -64,9 +65,36 @@ const STANCE = 0.28; // a frame of the riding clip with both feet on the board
 const POP_H = 1.1; // how high the board goes (m): clears the bin and the can sticking out of it
 const ZP = 0.9; // the line he rides along, and where the can comes to rest (m in front of the wall)
 const ZS = 0.45; // where he stands to spray
-const CAN = { h: 0.28, r: 0.05 }; // the can's body (a big can, so PORTFOLIO reads on the ground, but still one hand fits round); the dome and nozzle add ~5 cm
+const CAN = { h: 0.28, r: 0.05 }; // the can's body (a big can, but still one hand fits round); the dome and nozzle add ~5 cm
 const BIN = { h: 0.4, r: 0.19 }; // the metal garbage can he throws the spray can into (and jumps); r is the rim radius
 const LODGE = Math.PI * 0.25; // the spray can sticks out of the bin leaning this far from upright (to the right)
+
+// An alley rat: furry body, pointed head with a pink nose, ears, beady eyes, four legs and a long bare tail. Faces +z.
+function makeRat(seed) {
+  const g = new THREE.Group();
+  const fur = new THREE.MeshStandardMaterial({ color: seed % 2 ? '#3b3330' : '#4a3f38', roughness: 0.9 });
+  const skin = new THREE.MeshStandardMaterial({ color: '#b98a86', roughness: 0.6 });
+  const add = (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); g.add(m); return m; };
+  const body = add(new THREE.SphereGeometry(1, 18, 12), fur, 0, 0.042, 0, 0.046, 0.038, 0.092);
+  const head = new THREE.Group(); head.position.set(0, 0.046, 0.075); g.add(head);
+  const skull = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.08, 14), fur); skull.rotation.x = Math.PI / 2; skull.position.z = 0.035; head.add(skull);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.0075, 8, 6), skin); nose.position.z = 0.076; head.add(nose);
+  for (const s of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.CircleGeometry(0.015, 12), new THREE.MeshStandardMaterial({ color: '#a77a76', roughness: 0.7, side: THREE.DoubleSide }));
+    ear.position.set(s * 0.019, 0.022, 0.012); ear.rotation.y = s * 0.5; head.add(ear);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.0045, 8, 6), new THREE.MeshStandardMaterial({ color: '#050505', roughness: 0.2 }));
+    eye.position.set(s * 0.014, 0.01, 0.04); head.add(eye);
+  }
+  const tail = new THREE.Group(); tail.position.set(0, 0.036, -0.085); g.add(tail);
+  tail.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, 0, 0], [0.01, -0.01, -0.06], [-0.02, -0.025, -0.13], [0.015, -0.03, -0.2]].map((p) => new THREE.Vector3(...p))), 20, 0.0055, 6), skin));
+  const legs = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([sx, sz]) => {
+    const l = new THREE.Group(); l.position.set(sx * 0.03, 0.03, sz * 0.05); g.add(l);
+    const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.0075, 0.02, 3, 6), fur); m.position.y = -0.018; l.add(m);
+    return l;
+  });
+  g.userData = { body, head, tail, legs };
+  return g;
+}
 
 // A dented-looking galvanised alley bin: ribbed metal body, rolled rim, handles. full: overflowing with a trash bag and
 // crumpled paper, lid off; otherwise lid on.
@@ -101,7 +129,7 @@ function makeBin(full, seed = 1) {
   }
   return g;
 }
-const PAINT = '#ff6b1a';
+const PAINT = '#2df5d6';
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const ease = (u) => u * u * (3 - 2 * u);
 const lerp = (a, b, u) => a + (b - a) * u;
@@ -117,21 +145,18 @@ function load() {
 }
 export const preload = load;
 
-// The spray can from the turnaround sheet: orange dome, silver rings, black body with an orange band that says PORTFOLIO.
+// The spray can from the turnaround sheet: coloured dome, silver rings, black body with a coloured band (no lettering).
 // Local y is the can's axis (nozzle on top), the nozzle and the label face local +z.
 function makeCan() {
   const can = new THREE.Group();
   const cc = document.createElement('canvas'); cc.width = 1024; cc.height = 1024;
   const c = cc.getContext('2d');
   c.fillStyle = '#141312'; c.fillRect(0, 0, 1024, 1024);
-  c.fillStyle = '#f2591b'; c.fillRect(0, 110, 1024, 804); // the band, most of the body's length
-  c.fillStyle = '#141312'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.font = '900 190px "Big Shoulders Display", "Arial Black", sans-serif';
-  const sx = 740 / c.measureText('PORTFOLIO').width;
-  c.save(); c.translate(512, 512); c.rotate(-Math.PI / 2); c.scale(sx, 1); c.fillText('PORTFOLIO', 0, 8); c.restore();
+  c.fillStyle = '#0f6a6b'; c.fillRect(0, 110, 1024, 804); // the band, most of the body's length
+  c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(0, 110, 1024, 10); c.fillRect(0, 904, 1024, 10); // a thin shadow line where the band meets the black
   const tex = new THREE.CanvasTexture(cc); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const metal = new THREE.MeshStandardMaterial({ color: '#c9ccd3', metalness: 0.8, roughness: 0.3 });
-  const orange = new THREE.MeshStandardMaterial({ color: '#f2591b', roughness: 0.35 });
+  const orange = new THREE.MeshStandardMaterial({ color: '#0f6a6b', roughness: 0.35 });
   const { h, r } = CAN;
   const body = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 48, 1, true, -Math.PI, Math.PI * 2), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.4 }));
   const ring = (y) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.004, r + 0.004, 0.018, 48), metal); m.position.y = y; return m; };
@@ -221,7 +246,7 @@ const GRIP = {
 // Resolves when the animation has finished (or was skipped); rejects if it can't run.
 export async function playIntro(el, opts = {}) {
   const [sk, an, bd, rn] = await load();
-  try { await Promise.race([document.fonts.load('900 128px "Big Shoulders Display"'), new Promise((r) => setTimeout(r, 600))]); } catch (e) {} // for the can's lettering
+  try { await Promise.race([document.fonts.load('400 128px "Gloock"'), new Promise((r) => setTimeout(r, 600))]); } catch (e) {} // for the can's lettering
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -239,6 +264,42 @@ export async function playIntro(el, opts = {}) {
 
   // trash: the full bin he throws the can into and jumps, and lidded bins and bags along the wall
   const bin = makeBin(true, 3); bin.position.set(0, 0, ZP); scene.add(bin);
+  // rats: rooting round the trash until he bursts out of the garage, then scattering (off screen, or behind a bin or the bags);
+  // a straggler bolts out from behind the bins during the kickflip. t0: when each one runs; v: how fast (m/s)
+  const RATS = [
+    { home: [-1.42, 0.5], face: 2.4, t0: 0.3, v: 2.6, path: (hw) => [[-1.8, 0.64], [-hw - 0.7, 0.8]], off: true },
+    { home: [0.32, 1.13], face: -1.2, t0: 0.55, v: 2.3, path: () => [[0.95, 1.0], [1.8, 0.6], [2.38, 0.02]] },
+    { home: [2.05, 0.45], face: -2.6, t0: 0.78, v: 2.8, path: (hw) => [[2.55, 0.7], [hw + 0.7, 0.92]], off: true },
+    { home: [-0.5, 0.3], face: 0.8, t0: 1.0, v: 2.4, path: () => [[-0.15, 0.27], [0.7, 0.13], [1.55, 0.1], [2.06, 0.02]] },
+    { home: [-2.22, 0.0], face: 1.6, t0: P.out + 0.6, v: 3.3, path: (hw) => [[-1.85, 0.3], [-0.8, 0.42], [0.7, 0.4], [hw + 0.8, 0.5]], off: true },
+  ].map((s, i) => { const r = makeRat(i); scene.add(r); return { ...s, r, seed: i * 1.7 + 0.4 }; });
+  function placeRats(t) {
+    for (const s of RATS) {
+      const { r } = s, u = r.userData, pts = [s.home, ...s.path(halfW)];
+      let x, z, head, moving = false, ph = 0, done = false;
+      if (t < s.t0) { // rooting around: little shuffles, nose twitching at the ground
+        x = s.home[0] + 0.025 * Math.sin(t * 1.7 + s.seed); z = s.home[1] + 0.018 * Math.sin(t * 1.3 + s.seed * 2);
+        head = s.face + 0.7 * Math.sin(t * 0.9 + s.seed);
+        u.head.rotation.x = 0.3 + 0.12 * Math.sin(t * 11 + s.seed);
+      } else { // bolting: a quick start, then flat out along its route
+        const dt = t - s.t0, dist = s.v * (dt - 0.12 * (1 - Math.exp(-dt / 0.12)));
+        let left = dist, i = 0;
+        for (; i < pts.length - 1; i++) { const L = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]); if (left <= L) break; left -= L; }
+        if (i >= pts.length - 1) { i = pts.length - 2; done = true; }
+        const a = pts[i], b = pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, k = done ? 1 : left / L;
+        x = a[0] + (b[0] - a[0]) * k; z = a[1] + (b[1] - a[1]) * k;
+        head = Math.atan2(b[0] - a[0], b[1] - a[1]);
+        moving = !done; ph = dist / 0.045;
+        u.head.rotation.x = done ? 0.2 : -0.05;
+      }
+      r.visible = !(done && s.off);
+      r.position.set(x, 0, z); r.rotation.y = head;
+      u.legs.forEach((l, i) => { l.rotation.x = moving ? 0.9 * Math.sin(ph + (i === 0 || i === 3 ? 0 : Math.PI)) : 0.1 * Math.sin(t * 3 + i); });
+      u.body.position.y = 0.042 + (moving ? 0.007 * Math.abs(Math.sin(ph)) : 0.002 * Math.sin(t * 4 + s.seed));
+      u.tail.rotation.y = moving ? 0.4 * Math.sin(ph * 0.5) : 0.25 * Math.sin(t * 1.8 + s.seed);
+    }
+  }
+
   const back = [[-2.25, 0.22, 7, 0.1], [-1.82, 0.16, 11, -0.25], [2.4, 0.2, 5, 0.3]].map(([x, z, s, ry]) => { const b = makeBin(false, s); b.position.set(x, 0, z); b.rotation.y = ry; scene.add(b); return b; });
   {
     // trash bags: lumpy, slumped on the ground, gathered into a knot at the top, dull plastic sheen
@@ -801,6 +862,7 @@ export async function playIntro(el, opts = {}) {
   }
 
   function frame(t) {
+    placeRats(t);
     if (t >= P.release && !release.ok) { // where the can left his hand: pose the throw at that moment once
       prologue(P.release - 1e-4);
       release.p.copy(can.position); release.q.copy(can.quaternion); release.ok = true;
@@ -862,17 +924,40 @@ export async function playIntro(el, opts = {}) {
     return { done };
   }
 
+  // sounds, on the animation's clock (opts.sfx(name, arg) plays them; see js/sfx.js)
+  const SOUNDS = [
+    ...[0.12, 0.42, 0.7, 0.96, 1.18, 1.36].map((t, i) => ({ t, name: 'step', arg: 1 - i * 0.1 })), // running out of the garage
+    ...RATS.map((s, i) => ({ t: s.t0 + 0.04 * i, name: 'squeak' })),
+    { t: P.face + 0.05, name: 'rattle', arg: 4 }, // shaking the can
+    { t: P.spray0, name: 'spray', arg: P.spray1 - P.spray0 },
+    { t: P.release - 0.05, name: 'whoosh', arg: P.landed - P.release + 0.05 },
+    { t: P.landed, name: 'clang' }, // into the bin
+    ...[0.18, 0.42, 0.62, 0.8].map((d) => ({ t: P.turn + d, name: 'step', arg: 0.8 })), // sprinting off
+    { t: P.out + 0.35, name: 'roll', arg: T.pop - 0.35 },
+    { t: MARKS.pop, name: 'pop' }, { t: MARKS.pop + 0.08, name: 'flip', arg: 0.5 },
+    { t: MARKS.land, name: 'land' }, { t: MARKS.land + 0.05, name: 'roll', arg: 1.4 },
+  ];
+  let over = false, resolveRun = null;
+  const finish = () => { if (over) return; over = true; done(); resolveRun?.(); };
+  opts.skip?.(finish);
+  // Warm up behind the garage door: compile every material and draw a moment from each part (run, spray, throw,
+  // kickflip), so the first real frames don't stutter. Then wait for the door (opts.ready) before starting the clock.
+  renderer.compile(scene, camera);
+  for (const tt of [0.6, 2.6, 3.9, P.out + 1.6, 0]) frame(tt);
+  if (opts.ready) await opts.ready();
+  if (over) return;
+
   return new Promise((resolve) => {
-    let t0 = null, over = false;
+    resolveRun = resolve;
+    let t0 = null;
     const fired = {};
     const mark = (k) => { if (!fired[k]) { fired[k] = true; opts.on?.(k); } };
-    const finish = () => { if (over) return; over = true; done(); resolve(); };
-    opts.skip?.(finish);
     renderer.setAnimationLoop((now) => {
       t0 ??= now;
       const t = (now - t0) / 1000;
       frame(t);
       for (const k of ['sprayed', 'pop', 'land', 'lift']) if (t >= MARKS[k]) mark(k);
+      for (const e of SOUNDS) if (!e.done && t >= e.t) { e.done = true; opts.sfx?.(e.name, e.arg); }
       if (t >= MARKS.end) finish();
     });
   });
