@@ -211,7 +211,11 @@ body:not([data-v="home"]) #prog{display:block}
 .sprayhand svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .sprayhand img{position:absolute;left:35.6%;top:7.7%;width:107%;max-width:none;height:auto;-webkit-mask-image:linear-gradient(140deg,#000 70%,transparent 93%);mask-image:linear-gradient(140deg,#000 70%,transparent 93%)}
 .wall .can{position:absolute;left:0;top:0;width:clamp(80px,10vw,120px);opacity:0;pointer-events:none;transition:opacity .25s;filter:drop-shadow(0 8px 8px rgba(0,0,0,.45))}
-.wall.spraying .can{opacity:1}
+.wall.spraying .can,.wall.ready .can{opacity:1}
+.wall-go{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;font:600 1.05rem var(--body);color:var(--ink);background:var(--lime);border:0;border-radius:999px;padding:12px 20px;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.35)}
+.wall-go:hover{background:#fff}
+.wall.ready .can .mist{display:none}
+.wall-go[hidden]{display:none}
 .wall .can .mist{filter:blur(3px);animation:mist .12s steps(2) infinite}
 .wall figcaption{position:absolute;left:14px;bottom:12px;right:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;color:#f4f0e8;font:500 .7rem var(--mono);text-shadow:0 1px 3px #000a}
 .wall figcaption button{font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--ink);background:var(--lime);border:0;border-radius:999px;padding:7px 12px;cursor:pointer;text-shadow:none}
@@ -688,6 +692,7 @@ img.zoom{cursor:zoom-in}
         <figure class="wall" id="wall">
           <img src="images/site/graf.webp" alt="My JLOW graffiti tag" loading="lazy">
           <canvas aria-hidden="true"></canvas>
+          <button class="wall-go" type="button" hidden>Click to spray my tag</button>
           <div class="can sprayhand" aria-hidden="true">
             <svg viewBox="0 0 200 240"><g class="mist" fill="#2df5d6"><path d="M96 50 22 20Q4 50 22 80Z" opacity=".5"/><ellipse cx="20" cy="50" rx="16" ry="24" opacity=".5"/><circle cx="22" cy="12" r="3"/><circle cx="6" cy="30" r="2.5"/><circle cx="4" cy="72" r="3"/><circle cx="24" cy="90" r="2.5"/><circle cx="42" cy="24" r="2"/><circle cx="44" cy="78" r="2"/></g></svg>
             <img src="images/site/spray-hand.webp" alt="" width="553" height="526" loading="lazy">
@@ -1209,7 +1214,7 @@ img.zoom{cursor:zoom-in}
   (function(){
     var wall=$('#wall');if(!wall)return;
     var cv=$('canvas',wall),ctx=cv.getContext&&cv.getContext('2d');if(!ctx)return;
-    var can=$('.can',wall),mist=$('.can .mist',wall),again=$('figcaption button',wall);
+    var can=$('.can',wall),mist=$('.can .mist',wall),again=$('figcaption button',wall),goBtn=$('.wall-go',wall);
     var img=new Image(),mask=document.createElement('canvas'),mx=mask.getContext('2d'),brush=document.createElement('canvas');
     var W=0,H=0,dpr=1,box,r,path=[],total=0,data=null,gw=0,gh=0,drips=[],raf=0,state='idle',seen=false;
     function fit(){
@@ -1277,9 +1282,16 @@ img.zoom{cursor:zoom-in}
     function hiss(sec){import('./js/sfx.js').then(function(m){m.start();
       if(m.state()==='running')m.sprayFor(sec);else setTimeout(function(){if(m.state()==='running'&&state==='run')m.sprayFor(sec-.15)},150)}).catch(function(){})}
     again.addEventListener('click',play);
+    // browsers only allow sound after the visitor has clicked, tapped or typed on the page. If they already have, spray right away
+    // (with the hiss); if not, wait with the can ready and a button, so the first spray is heard too.
+    var acted=false;['pointerdown','keydown'].forEach(function(t){addEventListener(t,function(){acted=true},{capture:true,once:true})});
+    function canSound(){return acted||!!(navigator.userActivation&&navigator.userActivation.hasBeenActive)}
+    function begin(){if(reduced||canSound()){play();return}
+      if(fit()&&path.length){render(0,0);hand(at(0))}wall.classList.add('ready');goBtn.hidden=false}
+    goBtn.addEventListener('click',function(){goBtn.hidden=true;wall.classList.remove('ready');play()});
     img.onload=function(){
       wall.classList.add('js');
-      if('IntersectionObserver' in window){new IntersectionObserver(function(es,o){es.forEach(function(e){if(e.isIntersecting&&!seen){seen=true;o.disconnect();play()}})},{threshold:.5}).observe(wall)}else play();
+      if('IntersectionObserver' in window){new IntersectionObserver(function(es,o){es.forEach(function(e){if(e.isIntersecting&&!seen){seen=true;o.disconnect();begin()}})},{threshold:.5}).observe(wall)}else begin();
       var rw=0;addEventListener('resize',function(){if(cv.clientWidth===rw||state==='idle')return;rw=cv.clientWidth;if(state==='done'){fit();finish()}else play()});
     };
     img.src=$('img',wall).getAttribute('src');
